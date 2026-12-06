@@ -13,7 +13,13 @@
 - [x] `vodyanoy/` confirmed redundant and deleted
 - [ ] Owner pushes branch / opens PR (CI has not run on GitHub yet)
 
+## Milestone 2: Screens and sign-in
+- [x] Replace `/share` with the Share Proof screen
+- [x] Split Create / Invite / Join (`/circle/create`, `/circle/invite`, `/circle/join`); payout position is assigned, not chosen
+- [x] Collateral formula in `apps/web/lib/circle.ts` matches `docs/INTERFACES.md`
+- [x] Labels linked to inputs, inputs clamped, focus styles
+- [ ] Smart Wallet sign-in (adds wagmi/viem and a Coinbase wallet SDK; needs owner go-ahead on dependencies)
+- [ ] Orbit ring view, timeline, activity feed (need contract data)
+
 ## Later (not started)
-- Replace `/share`; split Create / Invite / Join
-- Smart Wallet sign-in
-- Contracts, Orbit view, timeline, activity feed, proof builder
+- Contracts, proof builder, transaction tracker
