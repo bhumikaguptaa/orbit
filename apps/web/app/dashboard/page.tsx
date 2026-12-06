@@ -1,22 +1,27 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
 const names = ["Asha", "Luis", "Wanjiru", "Min", "Kofi", "Priya", "Diego", "Mei", "Amara", "Ravi",
   "Sofia", "Juma", "Hana", "Carlos", "Nia", "Arjun", "Lucia", "Kwame", "Yuna", "Omar"];
 
-export default function Dashboard() {
-  const [circle, setCircle] = useState({ name: "Patel Family Circle", amount: 100, members: 10, position: 7 });
-  const [paid, setPaid] = useState(false);
+type Circle = { name: string; amount: number; members: number; position: number };
+const defaultCircle: Circle = { name: "Patel Family Circle", amount: 100, members: 10, position: 7 };
 
-  useEffect(() => {
-    const saved = localStorage.getItem("circle");
-    if (saved) setCircle(JSON.parse(saved));
-    setPaid(localStorage.getItem("paid") === "yes");
-  }, []);
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+export default function Dashboard() {
+  const saved = useSyncExternalStore(subscribe, () => localStorage.getItem("circle"), () => null);
+  const circle: Circle = saved ? JSON.parse(saved) : defaultCircle;
+  const [paidNow, setPaidNow] = useState(false);
+  const storedPaid = useSyncExternalStore(subscribe, () => localStorage.getItem("paid") === "yes", () => false);
+  const paid = paidNow || storedPaid;
 
   function pay() {
-    setPaid(true);
+    setPaidNow(true);
     localStorage.setItem("paid", "yes");
   }
 

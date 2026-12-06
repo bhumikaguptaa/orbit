@@ -1,10 +1,11 @@
 import "./globals.css";
+import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 
 const body = Inter({ subsets: ["latin"], variable: "--body" });
 const heading = Space_Grotesk({ subsets: ["latin"], variable: "--heading" });
 
-export const metadata = { title: "Orbit" };
+export const metadata: Metadata = { title: "Orbit" };
 
 function Logo() {
   const colors = ["var(--accent)", "var(--highlight)", "var(--dark)"];
@@ -18,7 +19,7 @@ function Logo() {
   );
 }
 
-export default function Layout({ children }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${body.variable} ${heading.variable}`}>
       <body>

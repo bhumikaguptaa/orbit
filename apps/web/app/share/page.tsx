@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 export default function Circle() {
   const router = useRouter();
-  const [mode, setMode] = useState("create");
+  const [mode, setMode] = useState<"create" | "join">("create");
   const [name, setName] = useState("Patel Family Circle");
   const [amount, setAmount] = useState(100);
   const [members, setMembers] = useState(10);

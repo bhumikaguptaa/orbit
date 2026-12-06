@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 
-export default function Verify({ searchParams }) {
+export default function Verify({ searchParams }: PageProps<"/verify">) {
   return (
     <div className="card">
       <h2>Payment record check (demo)</h2>
@@ -13,9 +13,9 @@ export default function Verify({ searchParams }) {
   );
 }
 
-async function Result({ searchParams }) {
+async function Result({ searchParams }: Pick<PageProps<"/verify">, "searchParams">) {
   const { min } = await searchParams;
-  const count = ["12", "24", "36"].includes(min) ? min : "12";
+  const count = typeof min === "string" && ["12", "24", "36"].includes(min) ? min : "12";
   await io();
 
   return (
