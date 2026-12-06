@@ -8,7 +8,7 @@ const heading = Space_Grotesk({ subsets: ["latin"], variable: "--heading" });
 export const metadata: Metadata = { title: "Orbit" };
 
 function Logo() {
-  const colors = ["var(--accent)", "var(--highlight)", "var(--dark)"];
+  const colors = ["var(--accent)", "var(--highlight)", "var(--primary)"];
   return (
     <svg width="40" height="40" viewBox="0 0 36 36">
       {colors.map((c, i) => (

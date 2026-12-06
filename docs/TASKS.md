@@ -9,8 +9,8 @@
 - [x] CI (lint, typecheck, build)
 - [x] `docs/DECISIONS.md`, `docs/INTERFACES.md`
 - [x] Primers: wallets, gas, contracts (`docs/learn/`)
-- [ ] Owner confirms palette (D-005)
-- [ ] Owner confirms `vodyanoy/` has nothing unique, then delete it
+- [x] Owner confirms palette: A Night Orbit (D-005)
+- [x] `vodyanoy/` confirmed redundant and deleted
 - [ ] Owner pushes branch / opens PR (CI has not run on GitHub yet)
 
 ## Later (not started)

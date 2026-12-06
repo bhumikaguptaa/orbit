@@ -14,8 +14,8 @@ Strict mode. `pnpm typecheck` runs `next typegen` first so the global `PageProps
 ## D-004: TypeScript pinned to 6.x
 `typescript-eslint` (pulled in by `eslint-config-next`) rejects TypeScript 7.0. Revisit when typescript-eslint supports it. (Frontend Engineer)
 
-## D-005: Palette: PENDING owner confirmation
-The existing tokens (green `#1F4D3A`, terracotta `#A9442F` / `#C8553D`, amber `#F2A541`, cream `#FBF3E6`) are closest to option B, Harvest Circle. They are unchanged for now. Options: A Night Orbit, B Harvest Circle, C Trust Teal. Frontend Engineer recommends B (keeps working code and the existing brand); nothing ships until the owner confirms.
+## D-005: Palette A, Night Orbit (owner confirmed)
+Dark theme: bg `#0B1020`, surface `#151B33`, text `#E8ECFA`, primary `#8FA0FF`, accent `#5EE6C8`, highlight `#FFC857`. Hex values are the Frontend Engineer's proposal, so the owner can still adjust them. Adds a visible focus outline. Supersedes the earlier lean toward B.
 
 ## D-006: Prototype stays mock until contracts exist
 Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle` (known, audit finding 1). Both are replaced in later milestones, not Milestone 1.
