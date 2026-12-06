@@ -12,16 +12,16 @@ The contracts between lanes. Change a signature here first, then in code. Anythi
 
 ## Formulas
 - Pot per round: `contribution * members`
-- Collateral for a member at payout position `p`: `contribution * (members - p) * collateralBps / 10000`
+- Collateral for a member at payout position `p`: `contribution * max(p - 1, members - p) * collateralBps / 10000` (covers skipping before your turn or leaving after it; the middle positions post the least)
 - Computed by the contract; the frontend only displays what the contract returns.
 
 ## Contracts (draft, `packages/contracts`)
 `OrbitCircleFactory.createCircle(token, contribution, memberCount, collateralBps, roundDuration)` deploys an `OrbitCircle` and emits `CircleCreated`.
 
 `OrbitCircle`:
-- Actions: `join()` (locks collateral; position = join order), `pay()` (this round's contribution), `settleRound()` (anyone, after the round ends), `withdrawCollateral()` (after the last round), `refundUnstarted()` (circle never filled within 30 days).
-- Reads: `collateralFor(position)`, `currentRound()`, `startTime`, `settledRounds`, `memberInfo(address)`, `paid(round, address)`, `record(address)` returns (onTime, defaults), `members(i)`.
-- Events: `Joined`, `Started`, `Paid`, `Defaulted`, `RoundSettled`, `CollateralWithdrawn`.
+- Actions: `join()` (locks collateral; position = join order), `pay()` (this round's contribution), `settleRound()` (anyone, after the round ends), `withdraw()` (after the last round: leftover collateral plus a share of the reserve if you never missed), `refundUnstarted()` (circle never filled within 30 days).
+- Reads: `collateralFor(position)`, `currentRound()`, `startTime`, `settledRounds`, `memberInfo(address)`, `paid(round, address)`, `roundResult(round)` returns (recipient, paidOut, shortfall, forfeited), `reserve`, `record(address)` returns (onTime, defaults), `members(i)`.
+- Events: `Joined`, `Started`, `Paid`, `Defaulted`, `RoundSettled(round, recipient, paidOut, shortfall, forfeited)`, `Withdrawn`. The app shows "recipient received paidOut of paidOut + shortfall".
 - The frontend approves the token for the circle before `join()` and `pay()`.
 
 ## Environment

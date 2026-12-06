@@ -14,6 +14,7 @@ contract OrbitCircleTest is Test {
     uint256 constant C = 100e6; // $100
     uint256 constant N = 10;
     uint256 constant D = 30 days;
+    uint256 constant START = 100_000e6;
 
     function setUp() public {
         usdc = new MockUSDC();
@@ -47,9 +48,13 @@ contract OrbitCircleTest is Test {
     }
 
     // ---- collateral formula (matches docs/INTERFACES.md) ----
+    // collateral = contribution * max(position - 1, members - position) * bps
     function test_collateralFormula() public view {
-        assertEq(circle.collateralFor(3), 700e6); // 100 * (10 - 3)
-        assertEq(circle.collateralFor(10), 0);
+        assertEq(circle.collateralFor(1), 900e6);
+        assertEq(circle.collateralFor(3), 700e6);
+        assertEq(circle.collateralFor(5), 500e6); // the middle posts the least
+        assertEq(circle.collateralFor(6), 500e6);
+        assertEq(circle.collateralFor(10), 900e6); // the last position posts the most too
     }
 
     function test_collateralFormulaPartial() public {
@@ -59,14 +64,14 @@ contract OrbitCircleTest is Test {
 
     function testFuzz_collateralNeverExceedsFull(uint256 position) public view {
         position = bound(position, 1, N);
-        assertLe(circle.collateralFor(position), C * (N - position));
+        assertLe(circle.collateralFor(position), C * (N - 1));
     }
 
     // ---- joining ----
     function test_positionIsJoinOrderAndCollateralLocked() public {
         vm.prank(users[0]);
         circle.join();
-        (uint8 pos,,, uint256 col) = circle.memberInfo(users[0]);
+        (uint8 pos,,,, uint256 col) = circle.memberInfo(users[0]);
         assertEq(pos, 1);
         assertEq(col, 900e6);
         assertEq(usdc.balanceOf(address(circle)), 900e6);
@@ -109,7 +114,7 @@ contract OrbitCircleTest is Test {
     function test_happyPathFullCircle() public {
         _joinAll();
         uint256 totalCollateral = usdc.balanceOf(address(circle));
-        assertEq(totalCollateral, 4500e6); // 100 * (9+8+...+0)
+        assertEq(totalCollateral, 7000e6); // 100 * (9+8+7+6+5+5+6+7+8+9)
 
         for (uint256 r = 1; r <= N; r++) {
             _payAll(type(uint256).max);
@@ -122,10 +127,8 @@ contract OrbitCircleTest is Test {
             (uint32 onTime, uint32 defaults) = circle.record(users[i]);
             assertEq(onTime, N);
             assertEq(defaults, 0);
-            if (circle.collateralFor(i + 1) > 0) {
-                vm.prank(users[i]);
-                circle.withdrawCollateral();
-            }
+            vm.prank(users[i]);
+            circle.withdraw();
         }
         assertEq(usdc.balanceOf(address(circle)), 0);
         // everyone paid 1000 and received 1000: net zero
@@ -170,35 +173,149 @@ contract OrbitCircleTest is Test {
         uint256 before = usdc.balanceOf(users[0]);
         circle.settleRound();
         assertEq(usdc.balanceOf(users[0]) - before, C * N); // recipient paid in full
-        (uint8 pos,, uint32 defaults, uint256 col) = circle.memberInfo(users[1]);
+        (uint8 pos,, uint32 defaults,, uint256 col) = circle.memberInfo(users[1]);
         assertEq(pos, 2);
         assertEq(defaults, 1);
         assertEq(col, 800e6 - C);
     }
 
-    function test_shortfallWhenCollateralRunsOut() public {
-        OrbitCircle zero = _make(0); // no collateral at all
+    function _zeroCollateralCircle() internal returns (OrbitCircle zero) {
+        zero = _make(0);
         for (uint256 i = 0; i < N; i++) {
             vm.prank(users[i]);
             usdc.approve(address(zero), type(uint256).max);
             vm.prank(users[i]);
             zero.join();
         }
-        for (uint256 i = 1; i < N; i++) {
+    }
+
+    function _payExcept(OrbitCircle c, uint256 skip) internal {
+        for (uint256 i = 0; i < N; i++) {
+            if (i == skip) continue;
             vm.prank(users[i]);
-            zero.pay(); // users[0] skips
+            c.pay();
         }
+    }
+
+    // The shortfall is stored and emitted: "recipient received $900 of $1,000".
+    function test_shortfallIsVisible() public {
+        OrbitCircle zero = _zeroCollateralCircle();
+        _payExcept(zero, 1); // users[1] skips round 1, no collateral to cover it
         vm.warp(zero.startTime() + D);
-        uint256 before = usdc.balanceOf(users[0]);
+
+        vm.expectEmit(true, true, false, true);
+        emit OrbitCircle.RoundSettled(1, users[0], 900e6, 100e6, false);
         zero.settleRound();
-        assertEq(usdc.balanceOf(users[0]) - before, C * (N - 1)); // paid less by one contribution
+
+        (address recipient, uint256 paidOut, uint256 shortfall, bool forfeited) = zero.roundResult(1);
+        assertEq(recipient, users[0]);
+        assertEq(paidOut, 900e6);
+        assertEq(shortfall, 100e6);
+        assertFalse(forfeited);
+    }
+
+    // A member who missed a payment forfeits their payout; the pot stays in the vault.
+    function test_missedPaymentForfeitsPayout() public {
+        _joinAll();
+        _payAll(0); // users[0] (position 1) skips their own round
+        vm.warp(circle.startTime() + D);
+        uint256 before = usdc.balanceOf(users[0]);
+        circle.settleRound();
+
+        (, uint256 paidOut, uint256 shortfall, bool forfeited) = circle.roundResult(1);
+        assertTrue(forfeited);
+        assertEq(paidOut, 0);
+        assertEq(shortfall, C * N);
+        assertEq(usdc.balanceOf(users[0]), before);
+        assertEq(circle.reserve(), C * N);
+    }
+
+    // Forfeited pots in the reserve fill later shortfalls.
+    function test_reserveCoversLaterShortfall() public {
+        OrbitCircle zero = _zeroCollateralCircle();
+        _payExcept(zero, 0); // users[0] skips round 1: forfeits, reserve = 900
+        vm.warp(zero.startTime() + D);
+        zero.settleRound();
+        assertEq(zero.reserve(), 900e6);
+
+        _payExcept(zero, 2); // users[2] skips round 2, no collateral: 100 uncovered
+        vm.warp(zero.startTime() + 2 * D);
+        zero.settleRound();
+        (, uint256 paidOut, uint256 shortfall,) = zero.roundResult(2);
+        assertEq(paidOut, C * N); // recipient made whole from the reserve
+        assertEq(shortfall, 0);
+        assertEq(zero.reserve(), 800e6);
+    }
+
+    // The attack: a late-position member skips every round. The group must not be left short.
+    function test_attack_lastMemberSkipsEveryRound() public {
+        _joinAll();
+        address attacker = users[N - 1]; // position 10
+        uint256 attackerStart = START;
+        uint256[] memory honestStart = new uint256[](N);
+        for (uint256 i = 0; i < N; i++) honestStart[i] = START; // balance before joining
+
+        for (uint256 r = 1; r <= N; r++) {
+            _payAll(N - 1);
+            vm.warp(circle.startTime() + r * D);
+            circle.settleRound();
+            (, uint256 paidOut, uint256 shortfall, bool forfeited) = circle.roundResult(r);
+            if (r < N) {
+                // every honest recipient is paid in full
+                assertEq(paidOut, C * N, "honest recipient paid in full");
+                assertEq(shortfall, 0);
+                assertFalse(forfeited);
+            } else {
+                assertTrue(forfeited, "attacker forfeits their own turn");
+            }
+        }
+
+        for (uint256 i = 0; i < N; i++) {
+            vm.prank(users[i]);
+            if (i == N - 1) {
+                vm.expectRevert("nothing"); // attacker's collateral was fully used up
+            }
+            circle.withdraw();
+        }
+
+        // honest members: paid 1000, received 1000, plus a share of the forfeited pot
+        for (uint256 i = 0; i < N - 1; i++) {
+            assertGe(usdc.balanceOf(users[i]), honestStart[i], "honest member left short");
+        }
+        // attacker is strictly worse off, and the contract is empty
+        assertLt(usdc.balanceOf(attacker), attackerStart);
+        assertEq(usdc.balanceOf(address(circle)), 0);
+        (uint32 onTime, uint32 defaults) = circle.record(attacker);
+        assertEq(onTime, 0);
+        assertEq(defaults, N);
+    }
+
+    // Same attack from a middle position with the minimum collateral.
+    function test_attack_middleMemberSkipsEveryRound() public {
+        _joinAll();
+        address attacker = users[4]; // position 5, collateral 500
+        uint256[] memory honestStart = new uint256[](N);
+        for (uint256 i = 0; i < N; i++) honestStart[i] = START; // balance before joining
+
+        for (uint256 r = 1; r <= N; r++) {
+            _payAll(4);
+            vm.warp(circle.startTime() + r * D);
+            circle.settleRound();
+        }
+        for (uint256 i = 0; i < N; i++) {
+            if (i == 4) continue;
+            vm.prank(users[i]);
+            circle.withdraw();
+            assertGe(usdc.balanceOf(users[i]), honestStart[i], "honest member left short");
+        }
+        assertLt(usdc.balanceOf(attacker), honestStart[4]);
     }
 
     function test_withdrawOnlyAfterFinished() public {
         _joinAll();
         vm.prank(users[0]);
         vm.expectRevert("not finished");
-        circle.withdrawCollateral();
+        circle.withdraw();
     }
 
     // ---- unfilled circle ----

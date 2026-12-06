@@ -31,7 +31,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <WalletBadge />
             {children}
           </Providers>
-          <p className="note">Class demo with sample data. No real money or verification.</p>
+          <p className="note">Unaudited testnet draft. Sample data. No real money.</p>
         </main>
       </body>
     </html>

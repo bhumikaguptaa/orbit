@@ -23,10 +23,11 @@
 
 ## Milestone 3: Contracts
 - [x] Foundry package `packages/contracts`
-- [x] `OrbitCircle` (fixed order) and `OrbitCircleFactory`, 17 tests passing
+- [x] `OrbitCircle` (fixed order) and `OrbitCircleFactory`, 21 tests passing, including attack scenarios
 - [x] CI job for contracts
-- [ ] Owner reviews D-008 assumptions, especially the early-default risk
-- [ ] Deploy to Base Sepolia (needs owner approval and a funded test key)
+- [x] Max-based collateral, forfeiture, visible shortfall (owner decisions)
+- [ ] Owner creates a throwaway wallet, imports it into the Foundry keystore, funds it from a faucet
+- [ ] Deploy to Base Sepolia
 - [ ] Connect the web app to the contracts
 
 ## Later (not started)
