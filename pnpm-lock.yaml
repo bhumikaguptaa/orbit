@@ -51,6 +51,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/contracts: {}
+
 packages:
 
   '@adraffy/ens-normalize@1.11.1':

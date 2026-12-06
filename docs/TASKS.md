@@ -21,5 +21,14 @@
 - [ ] Smart Wallet sign-in (adds wagmi/viem and a Coinbase wallet SDK; needs owner go-ahead on dependencies)
 - [ ] Orbit ring view, timeline, activity feed (need contract data)
 
+## Milestone 3: Contracts
+- [x] Foundry package `packages/contracts`
+- [x] `OrbitCircle` (fixed order) and `OrbitCircleFactory`, 21 tests passing, including attack scenarios
+- [x] CI job for contracts
+- [x] Max-based collateral, forfeiture, visible shortfall (owner decisions)
+- [ ] Owner creates a throwaway wallet, imports it into the Foundry keystore, funds it from a faucet
+- [ ] Deploy to Base Sepolia
+- [ ] Connect the web app to the contracts
+
 ## Later (not started)
-- Contracts, proof builder, transaction tracker
+- Random draw and auction orders, proof builder, transaction tracker
