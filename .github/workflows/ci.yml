@@ -18,3 +18,17 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge fmt --check
+        working-directory: packages/contracts
+      - run: forge build
+        working-directory: packages/contracts
+      - run: forge test -vv
+        working-directory: packages/contracts
