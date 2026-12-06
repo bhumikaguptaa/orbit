@@ -19,3 +19,6 @@ Dark theme: bg `#0B1020`, surface `#151B33`, text `#E8ECFA`, primary `#8FA0FF`, 
 
 ## D-006: Prototype stays mock until contracts exist
 Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle` (known, audit finding 1). Both are replaced in later milestones, not Milestone 1.
+
+## D-007: Wallet stack: wagmi + viem + Coinbase Smart Wallet
+`wagmi` 3, `viem` 2, `@coinbase/wallet-sdk` 4 and `@tanstack/react-query`. The connector is `smartWalletOnly` (passkey sign-in, no seed phrase). Only Base Sepolia is configured; there is no mainnet chain. Sign-in lives in `apps/web/components/SignIn.tsx`; config in `apps/web/lib/wagmi.ts`. The Create/Join pages do not yet require a connected wallet.
