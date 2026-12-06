@@ -1,0 +1,15 @@
+:root { --dark: #1F4D3A; --primary: #A9442F; --accent: #C8553D; --highlight: #F2A541; --bg: #FBF3E6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--dark); font-family: var(--body), sans-serif; }
+h1, h2, .brand { font-family: var(--heading), sans-serif; }
+main { max-width: 460px; margin: 0 auto; padding: 24px 16px; }
+header { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; }
+.card { background: white; border-radius: 16px; padding: 20px; margin: 16px 0; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+button, .btn { display: block; width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 10px; background: var(--primary); color: white; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+button:disabled { opacity: 0.5; }
+.secondary { background: var(--dark); }
+.row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+progress { width: 100%; accent-color: var(--accent); }
+.note { font-size: 13px; opacity: 0.7; text-align: center; }

@@ -1,0 +1,8 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/circle/page": "app/circle/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/page": "app/page.js",
+  "/share/page": "app/share/page.js",
+  "/verify/page": "app/verify/page.js"
+}
