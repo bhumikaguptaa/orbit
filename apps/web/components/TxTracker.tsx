@@ -1,3 +1,4 @@
+import { formatEther } from "viem";
 import { EXPLORER } from "@/lib/contracts";
 import { statusText, type SendState } from "@/lib/useSend";
 
@@ -27,6 +28,11 @@ export default function TxTracker({ tracker, state }: { tracker: Tracker | null;
           );
         })}
       </ol>
+      {state.receipt && (
+        <p className="note" style={{ textAlign: "left" }}>
+          Confirmed in block #{state.receipt.block.toString()}. Network fee: {Number(formatEther(state.receipt.fee)).toFixed(8)} test ETH.
+        </p>
+      )}
       {state.hash && (
         <p className="note"><a href={`${EXPLORER}/tx/${state.hash}`} target="_blank" rel="noreferrer">View the last transaction</a></p>
       )}

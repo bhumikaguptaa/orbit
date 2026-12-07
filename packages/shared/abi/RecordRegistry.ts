@@ -2,8 +2,32 @@
 export const recordRegistryAbi = [
   {
     "type": "constructor",
-    "inputs": [],
+    "inputs": [
+      {
+        "name": "eas_",
+        "type": "address",
+        "internalType": "contract IEAS"
+      },
+      {
+        "name": "schemas",
+        "type": "address",
+        "internalType": "contract ISchemaRegistry"
+      }
+    ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "COMPLETED",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -20,6 +44,58 @@ export const recordRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "LATE",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MISSED",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "ON_TIME",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "SCHEMA",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "addCircle",
     "inputs": [
       {
@@ -30,6 +106,19 @@ export const recordRegistryAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "eas",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IEAS"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -157,6 +246,16 @@ export const recordRegistryAbi = [
         "name": "missed",
         "type": "uint32",
         "internalType": "uint32"
+      },
+      {
+        "name": "late",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "completed",
+        "type": "uint32",
+        "internalType": "uint32"
       }
     ],
     "stateMutability": "view"
@@ -187,15 +286,15 @@ export const recordRegistryAbi = [
     "outputs": [
       {
         "name": "path",
-        "type": "uint256[16]",
-        "internalType": "uint256[16]"
+        "type": "uint256[12]",
+        "internalType": "uint256[12]"
       }
     ],
     "stateMutability": "view"
   },
   {
     "type": "function",
-    "name": "recordMissed",
+    "name": "recordCompleted",
     "inputs": [
       {
         "name": "member",
@@ -208,12 +307,40 @@ export const recordRegistryAbi = [
   },
   {
     "type": "function",
-    "name": "recordPaid",
+    "name": "recordMissed",
     "inputs": [
       {
         "name": "member",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "recordPayment",
+    "inputs": [
+      {
+        "name": "member",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "round",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "isLate",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [],
@@ -273,6 +400,19 @@ export const recordRegistryAbi = [
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "schemaUid",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"

@@ -1,4 +1,5 @@
 "use client";
+import { proofVerifierAbi, orbitCircleFactoryAbi, recordRegistryAbi } from "@orbit/shared";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -6,9 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { type Address, toHex } from "viem";
 import { useConnection, usePublicClient, useReadContract } from "wagmi";
 import TxNote from "@/components/TxNote";
-import { proofVerifierAbi } from "@/lib/abi/ProofVerifier";
-import { orbitCircleFactoryAbi } from "@/lib/abi/OrbitCircleFactory";
-import { recordRegistryAbi } from "@/lib/abi/RecordRegistry";
 import { FACTORY_ADDRESS } from "@/lib/contracts";
 import { encodeProof, idFor, leafFor, randomSalt, rootOf } from "@/lib/privateProof";
 import { PROOF_LEVELS, parseMin } from "@/lib/proof";

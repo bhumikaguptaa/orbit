@@ -1,3 +1,4 @@
+import { DEPLOYED } from "@/lib/contracts";
 import "./globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,6 +39,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <p role="status" className="field-error">
                 LOCAL DEMO CHAIN on this laptop, not Base Sepolia. Block explorer links will not find these circles or wallets.
               </p>
+            )}
+            {!DEPLOYED && (
+              <p role="alert" className="field-error">The contracts for this version are not deployed yet.</p>
             )}
             {children}
           </Providers>

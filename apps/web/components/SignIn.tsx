@@ -55,6 +55,7 @@ export default function SignIn() {
       ) : (
         <button className="secondary" onClick={() => signIn(TEST_WALLET_ID)}>Use a test wallet (testnet only)</button>
       )}
+      <p className="note">Face ID sign-in may not work on the test network yet. The test wallet always does.</p>
       {isPending && slow && (
         <p role="status" className="note">
           No wallet window? Your browser may have blocked the popup. Allow popups for this site, press Cancel, and try again.

@@ -4,37 +4,72 @@ export const orbitCircleAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "token_",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "contribution_",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "memberCount_",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "collateralBps_",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "roundDuration_",
-        "type": "uint256",
-        "internalType": "uint256"
+        "name": "p",
+        "type": "tuple",
+        "internalType": "struct CircleParams",
+        "components": [
+          {
+            "name": "token",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "contribution",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "members",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "roundLength",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "gracePeriod",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "orderMode",
+            "type": "uint8",
+            "internalType": "enum OrderMode"
+          },
+          {
+            "name": "collateralBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          }
+        ]
       },
       {
         "name": "registry_",
         "type": "address",
         "internalType": "contract RecordRegistry"
+      },
+      {
+        "name": "randomizer_",
+        "type": "address",
+        "internalType": "contract OrderRandomizer"
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "DRAW_RETRY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -77,6 +112,63 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "MIN_ROUND",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "bid",
+    "inputs": [
+      {
+        "name": "discount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "checkUpkeep",
+    "inputs": [
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "upkeepNeeded",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "performData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "claimCollateral",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "collateralBps",
     "inputs": [],
     "outputs": [
@@ -93,7 +185,7 @@ export const orbitCircleAbi = [
     "name": "collateralFor",
     "inputs": [
       {
-        "name": "position",
+        "name": "seat",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -106,6 +198,13 @@ export const orbitCircleAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "contribute",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -148,10 +247,98 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "deadline",
+    "inputs": [
+      {
+        "name": "round",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "dueRound",
+    "inputs": [
+      {
+        "name": "member",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "gracePeriod",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "highestBid",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "bidder",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "discount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "join",
     "inputs": [],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "lastDrawRequest",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -178,6 +365,11 @@ export const orbitCircleAbi = [
     ],
     "outputs": [
       {
+        "name": "seat",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
         "name": "position",
         "type": "uint8",
         "internalType": "uint8"
@@ -188,17 +380,27 @@ export const orbitCircleAbi = [
         "internalType": "uint32"
       },
       {
+        "name": "late",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
         "name": "defaults",
         "type": "uint32",
         "internalType": "uint32"
       },
       {
-        "name": "withdrawn",
+        "name": "claimed",
         "type": "bool",
         "internalType": "bool"
       },
       {
         "name": "collateral",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "earnings",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -239,6 +441,19 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "orderMode",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "enum OrderMode"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "paid",
     "inputs": [
       {
@@ -263,10 +478,48 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
-    "name": "pay",
-    "inputs": [],
+    "name": "performUpkeep",
+    "inputs": [
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "randomizer",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract OrderRandomizer"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recipientAt",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -281,6 +534,11 @@ export const orbitCircleAbi = [
     "outputs": [
       {
         "name": "onTime",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "late",
         "type": "uint32",
         "internalType": "uint32"
       },
@@ -311,6 +569,13 @@ export const orbitCircleAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "requestDraw",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -378,12 +643,30 @@ export const orbitCircleAbi = [
         "internalType": "uint256"
       },
       {
+        "name": "discount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
         "name": "forfeited",
         "type": "bool",
         "internalType": "bool"
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "setOrder",
+    "inputs": [
+      {
+        "name": "seed",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -420,6 +703,19 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "state",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "enum OrbitCircle.State"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "token",
     "inputs": [],
     "outputs": [
@@ -432,11 +728,85 @@ export const orbitCircleAbi = [
     "stateMutability": "view"
   },
   {
-    "type": "function",
-    "name": "withdraw",
+    "type": "event",
+    "name": "BidPlaced",
+    "inputs": [
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "member",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "discount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "CircleCompleted",
     "inputs": [],
-    "outputs": [],
-    "stateMutability": "nonpayable"
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Claimed",
+    "inputs": [
+      {
+        "name": "member",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "collateral",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "bonus",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Contributed",
+    "inputs": [
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "member",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "late",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
   },
   {
     "type": "event",
@@ -480,7 +850,7 @@ export const orbitCircleAbi = [
         "internalType": "address"
       },
       {
-        "name": "position",
+        "name": "seat",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -496,26 +866,20 @@ export const orbitCircleAbi = [
   },
   {
     "type": "event",
-    "name": "Paid",
+    "name": "OrderDrawn",
     "inputs": [
       {
-        "name": "round",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "member",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
+        "name": "order",
+        "type": "address[]",
+        "indexed": false,
+        "internalType": "address[]"
       }
     ],
     "anonymous": false
   },
   {
     "type": "event",
-    "name": "RoundSettled",
+    "name": "PaidOut",
     "inputs": [
       {
         "name": "round",
@@ -546,6 +910,25 @@ export const orbitCircleAbi = [
         "type": "bool",
         "indexed": false,
         "internalType": "bool"
+      },
+      {
+        "name": "discount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RoundAdvanced",
+    "inputs": [
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -556,31 +939,6 @@ export const orbitCircleAbi = [
     "inputs": [
       {
         "name": "startTime",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "Withdrawn",
-    "inputs": [
-      {
-        "name": "member",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "collateral",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "reserveShare",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"

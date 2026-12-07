@@ -20,6 +20,7 @@ test("collateral preview matches the contract formula (10 members, $100, 100%)",
   assert.equal(collateralFor(c, 10, 5, 10_000), dollarsToUnits(500));
   assert.equal(collateralFor(c, 10, 10, 10_000), dollarsToUnits(900));
   assert.equal(collateralFor(c, 10, 3, 5_000), dollarsToUnits(350));
+  assert.equal(collateralFor(c, 10, 5, 10_000, false), dollarsToUnits(900)); // random or auction
 });
 
 test("a shortfall is shown, never hidden", () => {
@@ -31,14 +32,14 @@ test("a shortfall is shown, never hidden", () => {
 test("toFeed renders events and ignores unknown ones", () => {
   const feed = toFeed(
     [
-      { eventName: "Joined", args: { member: priya, position: 1n }, blockNumber: 1n, logIndex: 0 },
+      { eventName: "Joined", args: { member: priya, seat: 1n }, blockNumber: 1n, logIndex: 0 },
       { eventName: "Defaulted", args: { round: 1n, member: priya, covered: 100_000_000n, shortfall: 0n }, blockNumber: 2n, logIndex: 0 },
       { eventName: "Mystery", args: {}, blockNumber: 3n, logIndex: 0 },
     ],
     priya,
   );
   assert.equal(feed.length, 2);
-  assert.equal(feed[0].text, "You joined at position 1");
+  assert.equal(feed[0].text, "You joined (person 1)");
   assert.match(feed[1].text, /Collateral covered \$100/);
 });
 
@@ -52,4 +53,20 @@ import { parseMin } from "./proof.ts";
 test("the minimum in a link is read safely", () => {
   assert.equal(parseMin("abc"), 1);
   assert.equal(parseMin("24"), 24);
+});
+
+import { badgesFor, historyOf } from "./chain.ts";
+test("payment history and badges come from the record", () => {
+  const history = historyOf(
+    [
+      { eventName: "Defaulted", args: { round: 2n, member: priya } },
+      { eventName: "Contributed", args: { round: 1n, member: priya, late: false } },
+      { eventName: "Contributed", args: { round: 3n, member: priya, late: true } },
+      { eventName: "Contributed", args: { round: 1n, member: "0x2222222222222222222222222222222222222222", late: false } },
+    ],
+    priya,
+  );
+  assert.deepEqual(history.map((h) => h.status), ["on time", "missed", "late"]);
+  const earned = badgesFor({ onTime: 1, late: 1, defaults: 1, completed: 0 }).filter((b) => b.earned);
+  assert.deepEqual(earned.map((b) => b.name), ["First payment"]);
 });

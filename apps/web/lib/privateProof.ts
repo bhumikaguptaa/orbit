@@ -1,7 +1,7 @@
 // Hashing and link format for the private proof. Must match circuits/src/main.nr and RecordRegistry.sol.
 import { poseidon1, poseidon2, poseidon3 } from "poseidon-lite";
 
-export const DEPTH = 16;
+export const DEPTH = 12;
 const FIELD = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 
 export const idFor = (salt: bigint) => poseidon1([salt]);

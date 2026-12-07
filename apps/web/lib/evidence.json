@@ -2,6 +2,14 @@
   "generated": "2026-12-07",
   "contractTests": [
     {
+      "name": "invariant_auctionCreatesNoMoney",
+      "passed": true
+    },
+    {
+      "name": "invariant_auctionVaultCoversWhatItOwes",
+      "passed": true
+    },
+    {
       "name": "invariant_noMoneyCreatedOrLost",
       "passed": true
     },
@@ -14,7 +22,23 @@
       "passed": true
     },
     {
+      "name": "testFuzz_drawGivesEveryMemberExactlyOneTurn",
+      "passed": true
+    },
+    {
       "name": "test_aMissCancelsOlderProofs",
+      "passed": true
+    },
+    {
+      "name": "test_aSecondAnswerChangesNothing",
+      "passed": true
+    },
+    {
+      "name": "test_afterGraceTheRoundCannotBePaid",
+      "passed": true
+    },
+    {
+      "name": "test_anAnswerAfterRefundsOpenCannotStartTheCircle",
       "passed": true
     },
     {
@@ -26,7 +50,23 @@
       "passed": true
     },
     {
+      "name": "test_automationClosesDueRounds",
+      "passed": true
+    },
+    {
+      "name": "test_bidRules",
+      "passed": true
+    },
+    {
+      "name": "test_bidderWhoDoesNotPayLosesTheAuction",
+      "passed": true
+    },
+    {
       "name": "test_canJoinUntilTheLastSecondButNotRefundYet",
+      "passed": true
+    },
+    {
+      "name": "test_cannotCloseARoundDuringGrace",
       "passed": true
     },
     {
@@ -66,11 +106,31 @@
       "passed": true
     },
     {
+      "name": "test_duringGraceTheOlderRoundIsPaidFirst",
+      "passed": true
+    },
+    {
+      "name": "test_everyPaymentAndCompletionIsAttested",
+      "passed": true
+    },
+    {
+      "name": "test_everyonePostsFullCollateralAndWaitsForTheDraw",
+      "passed": true
+    },
+    {
       "name": "test_factoryCreatesAndLists",
       "passed": true
     },
     {
+      "name": "test_fullAuctionPaysEveryoneOnceAndEmptiesTheVault",
+      "passed": true
+    },
+    {
       "name": "test_happyPathFullCircle",
+      "passed": true
+    },
+    {
+      "name": "test_highestBidderTakesThePotAndOthersShareTheDiscount",
       "passed": true
     },
     {
@@ -86,6 +146,10 @@
       "passed": true
     },
     {
+      "name": "test_noBidsInFixedModeCircles",
+      "passed": true
+    },
+    {
       "name": "test_nonMemberCannotPay",
       "passed": true
     },
@@ -94,7 +158,15 @@
       "passed": true
     },
     {
+      "name": "test_onlyTheRandomizerCanSetTheOrder",
+      "passed": true
+    },
+    {
       "name": "test_outsiderCannotTakeMoney",
+      "passed": true
+    },
+    {
+      "name": "test_paymentInGracePeriodIsLateNotMissed",
       "passed": true
     },
     {
@@ -142,16 +214,20 @@
       "passed": true
     },
     {
+      "name": "test_twentyPersonDrawFitsTheCallbackGas",
+      "passed": true
+    },
+    {
       "name": "test_withdrawOnlyAfterFinished",
       "passed": true
     }
   ],
   "coverage": {
     "lines": "100.00%",
-    "statements": "100.00%",
-    "branches": "91.94%",
+    "statements": "99.26%",
+    "branches": "85.85%",
     "functions": "100.00%"
   },
   "registryLines": "100.00%",
-  "unitTestsPassed": 9
+  "unitTestsPassed": 10
 }

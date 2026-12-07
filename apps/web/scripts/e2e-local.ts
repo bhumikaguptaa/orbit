@@ -156,6 +156,77 @@ await D.page.getByRole("button", { name: "Turn on" }).click();
 await D.page.getByText("A record with a missed payment cannot be proven clean.").waitFor({ timeout: 60_000 });
 step("D, who missed a payment, cannot make a clean proof");
 
+// ---- Run the circle to the end
+for (let r = 2; r <= 4; r++) {
+  for (const p of [A, B, C, D]) {
+    await p.page.goto(`${APP}/circle/${circle}`);
+    await p.page.getByRole("button", { name: /^Pay \$100/ }).click({ timeout: 30_000 });
+    await p.page.getByText("You paid this round").waitFor({ timeout: 60_000 });
+  }
+  await rpc("evm_increaseTime", [3600]);
+  await rpc("evm_mine", []);
+  await A.page.goto(`${APP}/circle/${circle}`);
+  await A.page.getByRole("button", { name: `Close round ${r}` }).click({ timeout: 30_000 });
+  await A.page.getByRole("button", { name: `Close round ${r}` }).waitFor({ state: "detached", timeout: 60_000 });
+}
+await A.page.getByRole("button", { name: "Collect and finish" }).click({ timeout: 30_000 });
+await A.page.getByRole("heading", { name: /Circle completed/ }).waitFor({ timeout: 60_000 });
+await A.page.getByRole("button", { name: "Show under the hood" }).click();
+await A.page.getByText("claimCollateral()").waitFor();
+await A.page.screenshot({ path: `${SHOTS}/08-completed.png`, fullPage: true });
+step("all four rounds done; A collected; under the hood shows the function, events and gas");
+
+await A.page.goto(`${APP}/record`);
+await A.page.getByText(/Round 1: on time/).waitFor({ timeout: 30_000 });
+assert.equal(await A.page.locator(".row", { hasText: "Circle completed" }).getByText("earned").count(), 1);
+await A.page.screenshot({ path: `${SHOTS}/05-record.png`, fullPage: true });
+step("record shows payment history and the completion badge");
+
+// ---- Auction circle
+await A.page.goto(`${APP}/circle/create`);
+await A.page.fill("#amount", "100");
+await A.page.fill("#members", "4");
+await A.page.selectOption("#length", "3600");
+await A.page.selectOption("#mode", "2");
+await A.page.getByRole("button", { name: "Create circle" }).click();
+await A.page.waitForURL(/\/circle\/0x[0-9a-fA-F]{40}\/invite/, { timeout: 60_000 });
+const auction = A.page.url().match(/0x[0-9a-fA-F]{40}/)![0];
+for (const p of [A, B, C, D]) {
+  await p.page.goto(`${APP}/circle/${auction}`);
+  await p.page.getByRole("button", { name: "Join and lock $300" }).click({ timeout: 30_000 });
+  await p.page.getByText("You are in").or(p.page.getByText(/Round 1 of 4/)).first().waitFor({ timeout: 60_000 });
+}
+await C.page.goto(`${APP}/circle/${auction}`);
+await C.page.fill("#bid", "60");
+await C.page.getByRole("button", { name: "Place bid" }).click();
+await C.page.getByText("Highest bid: $60 by You.").waitFor({ timeout: 60_000 });
+for (const p of [A, B, C, D]) {
+  await p.page.goto(`${APP}/circle/${auction}`);
+  await p.page.getByRole("button", { name: /^Pay \$100/ }).click({ timeout: 30_000 });
+  await p.page.getByText("You paid this round").waitFor({ timeout: 60_000 });
+}
+await rpc("evm_increaseTime", [3600]);
+await rpc("evm_mine", []);
+await C.page.reload();
+await C.page.getByRole("button", { name: "Close round 1" }).click({ timeout: 30_000 });
+await C.page.getByText(/received \$340 for round 1 after a winning bid of \$60/).first().waitFor({ timeout: 60_000 });
+await C.page.screenshot({ path: `${SHOTS}/09-auction.png`, fullPage: true });
+step("auction: C bid $60, received $340, the others share the $60");
+
+// ---- Phone width: nothing may scroll sideways
+await A.page.setViewportSize({ width: 390, height: 844 });
+for (const path of ["/", "/circle", "/circle/create", `/circle/${auction}`, "/record", "/share", "/verify", "/demo"]) {
+  await A.page.goto(`${APP}${path}`);
+  await A.page.waitForTimeout(1500);
+  const width = await A.page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(width <= 390, `${path} is ${width}px wide on a 390px phone`);
+}
+await A.page.goto(`${APP}/circle/${auction}`);
+await A.page.waitForTimeout(2000);
+await A.page.screenshot({ path: `${SHOTS}/10-phone.png`, fullPage: true });
+await A.page.setViewportSize({ width: 1280, height: 900 });
+step("every screen fits a 390px phone");
+
 await A.page.goto(`${APP}/demo`);
 await A.page.getByText("Circle 1", { exact: true }).waitFor({ timeout: 30_000 });
 assert.equal(await A.page.getByText("not tested").count(), 0, "every security claim has a passing test");

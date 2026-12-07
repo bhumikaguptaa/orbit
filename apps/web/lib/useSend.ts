@@ -1,8 +1,15 @@
 "use client";
 import { useState } from "react";
+import { type Abi, parseEventLogs } from "viem";
 import { usePublicClient, useWriteContract } from "wagmi";
 
-export type SendState = { status: "idle" | "wallet" | "confirming" | "done" | "error"; message?: string; hash?: `0x${string}` };
+export type Receipt = { fn: string; contract: string; block: bigint; gasUsed: bigint; fee: bigint; events: string[] };
+export type SendState = {
+  status: "idle" | "wallet" | "confirming" | "done" | "error";
+  message?: string;
+  hash?: `0x${string}`;
+  receipt?: Receipt;
+};
 
 function friendly(e: unknown) {
   const msg = e instanceof Error ? e.message : String(e);
@@ -25,7 +32,19 @@ export function useSend() {
       setState({ status: "confirming", hash });
       const receipt = await client?.waitForTransactionReceipt({ hash });
       if (receipt && receipt.status !== "success") throw new Error("reverted with the following reason: transaction failed");
-      setState({ status: "done", hash });
+      const call = params as unknown as { abi: Abi; functionName: string; address: string };
+      setState({
+        status: "done",
+        hash,
+        receipt: receipt && {
+          fn: call.functionName,
+          contract: call.address,
+          block: receipt.blockNumber,
+          gasUsed: receipt.gasUsed,
+          fee: receipt.gasUsed * receipt.effectiveGasPrice,
+          events: parseEventLogs({ abi: call.abi, logs: receipt.logs }).map((l) => String((l as { eventName: string }).eventName)),
+        },
+      });
       return hash;
     } catch (e) {
       setState({ status: "error", message: friendly(e) });
