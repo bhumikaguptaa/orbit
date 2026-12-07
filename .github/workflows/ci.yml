@@ -33,3 +33,25 @@ jobs:
         working-directory: packages/contracts
       - run: forge test -vv
         working-directory: packages/contracts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1
+      - run: PW_DIR="$RUNNER_TEMP/pw" CHROME=/usr/bin/google-chrome SHOTS="$RUNNER_TEMP/shots" apps/web/scripts/e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/shots
