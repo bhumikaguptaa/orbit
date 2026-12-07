@@ -68,3 +68,7 @@ Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle`
 - `apps/web/scripts/demo.sh` is a bannered local mode for presenting without faucets or waiting an hour.
 - Join-window bug found and fixed; see `docs/SECURITY.md`. Redeploy pending.
 - Docs for the presentation: `docs/DEMO.md`, `docs/SECURITY.md`, `docs/screens/`.
+
+## D-014: Factory redeployed with the join-window fix (2026-12-07)
+- Factory: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Base Sepolia), tx `0x77bea2d6d6fa62c42b46e6533c7191a9cd8c04c9bee353d48ed5342016ea3f08`, block 68780547. Sourcify exact match with the source on `main`.
+- Replaces `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` (D-009), which must not be used.
