@@ -1,16 +1,14 @@
 "use client";
-import { useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { type Address, BaseError, ContractFunctionRevertedError, isAddress, toHex } from "viem";
+import { type Address, BaseError, ContractFunctionRevertedError, toHex } from "viem";
 import { usePublicClient } from "wagmi";
 import { proofVerifierAbi } from "@/lib/abi/ProofVerifier";
 import { orbitCircleFactoryAbi } from "@/lib/abi/OrbitCircleFactory";
 import { recordRegistryAbi } from "@/lib/abi/RecordRegistry";
-import { loadRecord } from "@/lib/chain";
 import { FACTORY_ADDRESS, VERIFIER_ADDRESS } from "@/lib/contracts";
 import { decodeProof } from "@/lib/privateProof";
-import { PROOF_LEVELS, meetsProof, parseMin } from "@/lib/proof";
+import { PROOF_LEVELS } from "@/lib/proof";
 
 const REQUESTS = "orbit-requests"; // request codes made in this browser
 
@@ -35,19 +33,8 @@ const myCodes = (): string[] => {
 
 /** For the person checking a record (a landlord). No wallet or sign-in needed. */
 export default function VerifyView() {
-  const params = useSearchParams();
   const hash = useHash();
-  const address = params.get("a");
-
-  if (VERIFIER_ADDRESS && hash.startsWith("#proof=")) return <PrivateCheck text={hash.slice(7)} verifier={VERIFIER_ADDRESS} />;
-  if (!VERIFIER_ADDRESS && address && isAddress(address)) return <PublicCheck address={address} min={parseMin(params.get("min"))} />;
-  if (VERIFIER_ADDRESS && !address) return <RequestForm />;
-  return (
-    <div className="card narrow">
-      <h2>Payment record check</h2>
-      <p role="alert">This link is not valid. Ask for a new one.</p>
-    </div>
-  );
+  return hash.startsWith("#proof=") ? <PrivateCheck text={hash.slice(7)} verifier={VERIFIER_ADDRESS} /> : <RequestForm />;
 }
 
 function PrivateCheck({ text, verifier }: { text: string; verifier: Address }) {
@@ -134,33 +121,6 @@ function RequestForm() {
           </button>
         </>
       )}
-    </div>
-  );
-}
-
-/** Used until the private-proof contracts are deployed. */
-function PublicCheck({ address, min }: { address: Address; min: number }) {
-  const client = usePublicClient();
-  const rec = useQuery({
-    queryKey: ["verify", address],
-    queryFn: () => loadRecord(client!, FACTORY_ADDRESS, address),
-    enabled: !!client,
-  });
-
-  return (
-    <div className="card narrow">
-      <h2>Payment record check</h2>
-      {rec.isLoading && <p>Checking the record on the test network...</p>}
-      {rec.isError && <p role="alert">We could not read the record. Try again in a moment.</p>}
-      {rec.data && (
-        meetsProof(rec.data.onTime, rec.data.defaults, min) ? (
-          <h1>✅ {min}+ on-time payments, 0 missed</h1>
-        ) : (
-          <h1>❌ Does not meet {min}+ on-time payments with 0 missed</h1>
-        )
-      )}
-      <p>Not shown: circle names, co-members, amounts.</p>
-      <p className="note">Read from public data on the Base Sepolia test network. Unaudited testnet draft.</p>
     </div>
   );
 }

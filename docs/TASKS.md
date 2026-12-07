@@ -57,7 +57,7 @@
 
 ## Milestone 7: Private proof (D-015)
 - [x] Noir circuit, registry, generated verifier, browser prover, request and check pages
-- [ ] Owner deploys the new factory and verifier; set both addresses in `lib/contracts.ts`
+- [x] Owner deployed the new factory and verifier (D-016)
 - [ ] Try one proof on Base Sepolia
 
 ## Later (not started)

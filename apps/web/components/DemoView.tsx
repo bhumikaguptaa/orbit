@@ -32,13 +32,9 @@ const LIMITS = [
   "Payout order is the order people join, so people could race to join first.",
   "Nothing stops one person from taking several seats with several wallets.",
   "If every member misses a payment, the held-back money stays locked in the contract.",
-  ...(VERIFIER_ADDRESS
-    ? [
-        "A private proof does not show that the sender owns it. A request code only stops it being reused elsewhere.",
-        "With few users, a private proof hides you among very few wallets.",
-        "Any member's missed payment makes earlier proofs out of date.",
-      ]
-    : ["The shared proof is a public record. Private proofs are built but not yet deployed."]),
+  "A private proof does not show that the sender owns it. A request code only stops it being reused elsewhere.",
+  "With few users, a private proof hides you among very few wallets.",
+  "Any member's missed payment makes earlier proofs out of date.",
   "The demo signs in with a browser test wallet. Coinbase passkey sign-in did not work on this test network.",
 ];
 
@@ -69,9 +65,7 @@ export default function DemoView() {
           <div className="row"><span>Deploy transaction</span><Out href={`${EXPLORER}/tx/${DEPLOYMENT.tx}`}>{shortAddress(DEPLOYMENT.tx)}</Out></div>
           <div className="row"><span>Source matches the deployed code</span><Out href={DEPLOYMENT.sourcify}>Verified on Sourcify</Out></div>
           <div className="row"><span>Test USDC token</span><Out href={`${EXPLORER}/address/${USDC_ADDRESS}`}>{shortAddress(USDC_ADDRESS)}</Out></div>
-          {VERIFIER_ADDRESS && (
-            <div className="row"><span>Private proof verifier</span><Out href={`${EXPLORER}/address/${VERIFIER_ADDRESS}`}>{shortAddress(VERIFIER_ADDRESS)}</Out></div>
-          )}
+          <div className="row"><span>Private proof verifier</span><Out href={`${EXPLORER}/address/${VERIFIER_ADDRESS}`}>{shortAddress(VERIFIER_ADDRESS)}</Out></div>
           {!DEPLOYMENT.hasJoinWindowFix && (
             <p role="alert" className="field-error">
               The deployed copy is older than the latest code: a joining-after-refund bug is fixed in the source but not yet redeployed.

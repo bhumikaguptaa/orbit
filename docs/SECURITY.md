@@ -24,7 +24,7 @@ Run `cd packages/contracts && forge test` and `forge coverage`. Current numbers 
 
 ## Bug found and fixed (2026-12-07)
 `join()` did not close when the 30-day refund window opened. A member could take their deposit back with `refundUnstarted()`, stay a member, and the circle could still fill and start. They could then collect a pot with nothing at stake. Reproduced with a test, fixed by closing joining at the same moment refunds open.
-Redeployed the same day with the fix: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Sourcify exact match). The old factory `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` still has the bug; it had no circles when the bug was found. Do not use it.
+Redeployed the same day with the fix: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Sourcify exact match). The old factory `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` still has the bug; it had no circles when the bug was found. Do not use it. The current factory is in D-016.
 
 ## Static analysis (Slither, 2026-12-07)
 102 detectors, 11 results, none treated as a vulnerability:
@@ -42,11 +42,11 @@ Re-run: `pip install slither-analyzer`, then `slither . --filter-paths "lib/|tes
 - If every member misses a payment, the reserve cannot be claimed and stays locked. Division remainders of the reserve also stay locked.
 - One missed payment forfeits that member's payout, even if it was a mistake. This is deliberate, and harsh.
 - The token is trusted. A different token with transfer fees or freezes would break the accounting; the app only uses test USDC.
-- Until the private-proof contracts are deployed, sharing is a public record and the link carries the wallet address.
+- The private proof hides which wallet is yours, with the limits listed in D-015.
 - The demo wallet keeps its private key in the browser's localStorage. Fine for test money only.
 - Coinbase passkey sign-in did not work on Base Sepolia in testing (D-011).
 
-## Private proof (built, not yet deployed)
+## Private proof
 | Threat | Protection | Test |
 |---|---|---|
 | Faking a count | Leaf must be in the registry, which only factory circles update | `rejects_an_invented_count` (circuit), `test_onlyCirclesChangeCounts` |
