@@ -35,3 +35,9 @@ Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle`
 - No upgradeability, no admin, no fees. Settlement is callable by anyone. Unaudited testnet draft.
 - Not deployed. Deploys use a Foundry encrypted keystore with a throwaway testnet wallet; no key goes in a file.
 - Honest note for the presentation: late positions are no longer nearly free, the middle ones are. A member who skips every round loses their collateral and forfeits their payout; tests `test_attack_*` show honest members still get paid in full.
+
+## D-009: OrbitCircleFactory deployed to Base Sepolia (2026-12-07)
+- Factory: `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` (chain 84532), tx `0x90be8a45c997565cb3ff3472faa0cf228b88d64b6978b628172355ebb905e0e0`, block 68744760, about 0.000008 test ETH.
+- Deployed from a throwaway wallet via a Foundry encrypted keystore. Public addresses are safe to commit; no keys were.
+- Contract source is not yet verified on Basescan. Unaudited testnet draft.
+- Two earlier throwaway wallets had keys exposed in chat; they are retired and must not be reused.

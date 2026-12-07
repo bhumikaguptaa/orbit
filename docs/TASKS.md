@@ -26,8 +26,7 @@
 - [x] `OrbitCircle` (fixed order) and `OrbitCircleFactory`, 21 tests passing, including attack scenarios
 - [x] CI job for contracts
 - [x] Max-based collateral, forfeiture, visible shortfall (owner decisions)
-- [ ] Owner creates a throwaway wallet, imports it into the Foundry keystore, funds it from a faucet
-- [ ] Deploy to Base Sepolia
+- [x] Throwaway wallet funded; factory deployed to Base Sepolia (D-009)
 - [ ] Connect the web app to the contracts
 
 ## Later (not started)
