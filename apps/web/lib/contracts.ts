@@ -8,6 +8,10 @@ export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS |
 export const USDC_ADDRESS = (process.env.NEXT_PUBLIC_USDC_ADDRESS ||
   "0x036CbD53842c5426634e7929541eC2318f3dCF7e") as Address;
 
+// Checks private proofs. Empty until the contracts with the record registry are deployed;
+// the app then offers only the public record link.
+export const VERIFIER_ADDRESS = (process.env.NEXT_PUBLIC_VERIFIER_ADDRESS || "") as Address | "";
+
 export const EXPLORER = "https://sepolia.basescan.org";
 
 export const ROUND_LENGTHS = [

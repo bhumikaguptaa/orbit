@@ -27,6 +27,11 @@ export const orbitCircleAbi = [
         "name": "roundDuration_",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "registry_",
+        "type": "address",
+        "internalType": "contract RecordRegistry"
       }
     ],
     "stateMutability": "nonpayable"
@@ -293,6 +298,19 @@ export const orbitCircleAbi = [
     "inputs": [],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "registry",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract RecordRegistry"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",

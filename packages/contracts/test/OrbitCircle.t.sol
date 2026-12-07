@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+import {RecordRegistry} from "../src/RecordRegistry.sol";
 import {Test} from "forge-std/Test.sol";
 import {OrbitCircle} from "../src/OrbitCircle.sol";
 import {OrbitCircleFactory} from "../src/OrbitCircleFactory.sol";
@@ -16,6 +17,8 @@ contract OrbitCircleTest is Test {
     uint256 constant D = 30 days;
     uint256 constant START = 100_000e6;
 
+    RecordRegistry constant NONE = RecordRegistry(address(0));
+
     function setUp() public {
         usdc = new MockUSDC();
         circle = _make(10_000);
@@ -29,7 +32,7 @@ contract OrbitCircleTest is Test {
     }
 
     function _make(uint256 bps) internal returns (OrbitCircle) {
-        return new OrbitCircle(address(usdc), C, N, bps, D);
+        return new OrbitCircle(address(usdc), C, N, bps, D, NONE);
     }
 
     function _joinAll() internal {
@@ -101,13 +104,13 @@ contract OrbitCircleTest is Test {
 
     function test_constructorRejectsBadParams() public {
         vm.expectRevert("members");
-        new OrbitCircle(address(usdc), C, 3, 10_000, D);
+        new OrbitCircle(address(usdc), C, 3, 10_000, D, NONE);
         vm.expectRevert("members");
-        new OrbitCircle(address(usdc), C, 21, 10_000, D);
+        new OrbitCircle(address(usdc), C, 21, 10_000, D, NONE);
         vm.expectRevert(bytes("bps"));
-        new OrbitCircle(address(usdc), C, N, 10_001, D);
+        new OrbitCircle(address(usdc), C, N, 10_001, D, NONE);
         vm.expectRevert("contribution");
-        new OrbitCircle(address(usdc), 0, N, 10_000, D);
+        new OrbitCircle(address(usdc), 0, N, 10_000, D, NONE);
     }
 
     // ---- paying and settling ----

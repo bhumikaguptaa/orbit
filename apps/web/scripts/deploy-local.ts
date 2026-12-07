@@ -1,22 +1,23 @@
-// Deploys MockUSDC and the factory to a local Anvil (started with `anvil --chain-id 84532`).
-// Prints JSON with both addresses. Uses Anvil's public test key; never use it anywhere else.
-import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, http } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
-import { baseSepolia } from "viem/chains";
+// Deploys MockUSDC, the factory and the proof verifier to a local Anvil (`anvil --chain-id 84532`).
+// Prints JSON with the addresses. Uses Anvil's public test key; never use it anywhere else.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 
 const RPC = process.env.RPC ?? "http://127.0.0.1:8545";
-const pub = createPublicClient({ chain: baseSepolia, transport: http(RPC) });
-const wallet = createWalletClient({
-  account: privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"),
-  chain: baseSepolia,
-  transport: http(RPC),
-});
-const out = (n: string) => JSON.parse(readFileSync(new URL(`../../../packages/contracts/out/${n}.sol/${n}.json`, import.meta.url), "utf8"));
+const KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+const contracts = new URL("../../../packages/contracts/", import.meta.url).pathname;
+// Keep local runs out of the real deployment records in packages/contracts/broadcast.
+const scratch = mkdtempSync(join(tmpdir(), "orbit-deploy-"));
+const forge = (...args: string[]) =>
+  execFileSync("forge", args, {
+    cwd: contracts,
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${homedir()}/.foundry/bin:${process.env.PATH}`, FOUNDRY_BROADCAST: scratch },
+  });
 
-async function deploy(name: string) {
-  const j = out(name);
-  const r = await pub.waitForTransactionReceipt({ hash: await wallet.deployContract({ abi: j.abi, bytecode: j.bytecode.object }) });
-  return r.contractAddress!;
-}
-console.log(JSON.stringify({ usdc: await deploy("MockUSDC"), factory: await deploy("OrbitCircleFactory") }));
+const find = (text: string, label: string) => text.match(new RegExp(`${label}: (0x[0-9a-fA-F]{40})`))![1];
+const usdc = find(forge("create", "test/mocks/MockUSDC.sol:MockUSDC", "--rpc-url", RPC, "--private-key", KEY, "--broadcast"), "Deployed to");
+const out = forge("script", "script/Deploy.s.sol", "--rpc-url", RPC, "--private-key", KEY, "--broadcast");
+console.log(JSON.stringify({ usdc, factory: find(out, "OrbitCircleFactory"), verifier: find(out, "ProofVerifier") }));

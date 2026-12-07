@@ -42,9 +42,20 @@ Re-run: `pip install slither-analyzer`, then `slither . --filter-paths "lib/|tes
 - If every member misses a payment, the reserve cannot be claimed and stays locked. Division remainders of the reserve also stay locked.
 - One missed payment forfeits that member's payout, even if it was a mistake. This is deliberate, and harsh.
 - The token is trusted. A different token with transfer fees or freezes would break the accounting; the app only uses test USDC.
-- The shared proof is a public record, not a zero-knowledge proof. The link carries the wallet address.
+- Until the private-proof contracts are deployed, sharing is a public record and the link carries the wallet address.
 - The demo wallet keeps its private key in the browser's localStorage. Fine for test money only.
 - Coinbase passkey sign-in did not work on Base Sepolia in testing (D-011).
+
+## Private proof (built, not yet deployed)
+| Threat | Protection | Test |
+|---|---|---|
+| Faking a count | Leaf must be in the registry, which only factory circles update | `rejects_an_invented_count` (circuit), `test_onlyCirclesChangeCounts` |
+| Editing a proof's claim, code or root | Public inputs are bound into the proof | `test_changedProofClaimsAreRejected`, browser test |
+| Reusing an old clean proof after a miss | A miss cancels older roots | `test_aMissCancelsOlderProofs` |
+| Settlement too big to run | Worst case measured | `test_settlingTwentyMissesFitsInOneTransaction` |
+
+Gaps are listed in `docs/DECISIONS.md` (D-015). Slither on factory, circle and registry: 17 results, none treated as a vulnerability. The added ones are calls into our own registry (it never calls back) and an intentional XOR in the tree code. Slither crashes on the generated verifier, which is therefore not analysed; run it as
+`slither src/OrbitCircleFactory.sol --compile-force-framework solc --solc-remaps "$(cat remappings.txt | tr '\n' ' ')" --filter-paths lib/`.
 
 ## Secrets
 No private key is committed. Deploys use a Foundry encrypted keystore with a throwaway wallet. Two throwaway keys were pasted into a chat during setup; those wallets are retired.

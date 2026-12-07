@@ -5,18 +5,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useConnection, usePublicClient } from "wagmi";
 import RequireWallet from "@/components/RequireWallet";
 import { loadRecord } from "@/lib/chain";
-import { FACTORY_ADDRESS } from "@/lib/contracts";
+import PrivateShare from "@/components/PrivateShare";
+import { FACTORY_ADDRESS, VERIFIER_ADDRESS } from "@/lib/contracts";
 import { PROOF_LEVELS, meetsProof } from "@/lib/proof";
 
 export default function ShareView() {
   return (
     <RequireWallet>
-      <Inner />
+      {VERIFIER_ADDRESS ? <PrivateShare verifier={VERIFIER_ADDRESS} /> : <PublicShare />}
     </RequireWallet>
   );
 }
 
-function Inner() {
+/** Used until the private-proof contracts are deployed. */
+function PublicShare() {
   const { address } = useConnection();
   const client = usePublicClient();
   const [copied, setCopied] = useState<number | null>(null);
@@ -36,7 +38,7 @@ function Inner() {
         <h3>What they see</h3>
         <p>&quot;N or more on-time payments, 0 missed.&quot; They do not see circle names, other members or amounts.</p>
         <p className="note" style={{ textAlign: "left" }}>
-          Honest limit: the link contains your wallet address, and the record is public on the test network. A private zero-knowledge proof is planned but not built.
+          Honest limit: the link contains your wallet address, and the record is public on the test network. Private zero-knowledge proofs are built but not yet deployed to the test network.
         </p>
       </div>
       <div className="card">

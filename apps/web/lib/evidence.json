@@ -14,6 +14,10 @@
       "passed": true
     },
     {
+      "name": "test_aMissCancelsOlderProofs",
+      "passed": true
+    },
+    {
       "name": "test_attack_lastMemberSkipsEveryRound",
       "passed": true
     },
@@ -46,6 +50,10 @@
       "passed": true
     },
     {
+      "name": "test_changedProofClaimsAreRejected",
+      "passed": true
+    },
+    {
       "name": "test_collateralFormula",
       "passed": true
     },
@@ -74,7 +82,15 @@
       "passed": true
     },
     {
+      "name": "test_newPaymentsKeepOlderProofsValid",
+      "passed": true
+    },
+    {
       "name": "test_nonMemberCannotPay",
+      "passed": true
+    },
+    {
+      "name": "test_onlyCirclesChangeCounts",
       "passed": true
     },
     {
@@ -83,6 +99,10 @@
     },
     {
       "name": "test_positionIsJoinOrderAndCollateralLocked",
+      "passed": true
+    },
+    {
+      "name": "test_realProofVerifiesOnChain",
       "passed": true
     },
     {
@@ -102,7 +122,15 @@
       "passed": true
     },
     {
+      "name": "test_registerOnlyOnce",
+      "passed": true
+    },
+    {
       "name": "test_reserveCoversLaterShortfall",
+      "passed": true
+    },
+    {
+      "name": "test_settlingTwentyMissesFitsInOneTransaction",
       "passed": true
     },
     {
@@ -121,8 +149,9 @@
   "coverage": {
     "lines": "100.00%",
     "statements": "100.00%",
-    "branches": "91.67%",
+    "branches": "91.94%",
     "functions": "100.00%"
   },
-  "unitTestsPassed": 6
+  "registryLines": "100.00%",
+  "unitTestsPassed": 9
 }
