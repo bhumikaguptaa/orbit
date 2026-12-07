@@ -30,12 +30,12 @@ cd apps/web
 3. **Join (60s).** Show the invite link, join from other windows. Positions are assigned, not chosen.
 4. **Pay (60s).** Three pay, one does not. Show the ring, coins, countdown, transaction tracker and live activity.
 5. **Close the round (45s).** Winner still receives $400: the missing person's deposit covered it, and that person loses their own payout.
-6. **Proof (45s).** My Record, then Share, then open the verify link in a window that is not signed in.
+6. **Private proof (90s).** In a signed-out window open `/verify` and make a request. On your side open the request link, turn on private proofs, make the proof (about 10 seconds). Open the proof link in the signed-out window: it shows only the claim. Have two other wallets turn private proofs on beforehand, so you are hidden among more than one.
 7. **Show the work (60s).** Footer link "How it works and proof": contracts, Sourcify verification, wallet, security table, test results. Open "under the hood" on a circle.
 
 ## Say these honestly
 - It is an unaudited testnet draft with test money.
-- The proof is a public record today; the private zero-knowledge version is planned.
+- The private proof hides which wallet is yours; it does not prove the sender owns it.
 - Passkey sign-in did not work on this test network, so the demo uses a test wallet.
 - Middle positions, not late ones, now post the smallest deposit.
 

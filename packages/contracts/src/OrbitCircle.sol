@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {RecordRegistry} from "./RecordRegistry.sol";
 
 /// @title OrbitCircle
 /// @notice One savings circle with a fixed payout order. The pot is held by this contract.
@@ -30,6 +31,7 @@ contract OrbitCircle is ReentrancyGuard {
     uint256 public immutable collateralBps; // 0 to 10000
     uint256 public immutable roundDuration; // seconds
     uint256 public immutable createdAt;
+    RecordRegistry public immutable registry; // zero for a circle not made by the factory
 
     uint256 public constant MIN_MEMBERS = 4;
     uint256 public constant MAX_MEMBERS = 20;
@@ -77,7 +79,8 @@ contract OrbitCircle is ReentrancyGuard {
         uint256 contribution_,
         uint256 memberCount_,
         uint256 collateralBps_,
-        uint256 roundDuration_
+        uint256 roundDuration_,
+        RecordRegistry registry_
     ) {
         require(token_ != address(0), "token");
         require(contribution_ > 0, "contribution");
@@ -90,6 +93,7 @@ contract OrbitCircle is ReentrancyGuard {
         collateralBps = collateralBps_;
         roundDuration = roundDuration_;
         createdAt = block.timestamp;
+        registry = registry_;
     }
 
     // ---- views ----
@@ -155,6 +159,7 @@ contract OrbitCircle is ReentrancyGuard {
         paid[r][msg.sender] = true;
         memberInfo[msg.sender].onTime += 1;
         emit Paid(r, msg.sender);
+        if (address(registry) != address(0)) registry.recordPaid(msg.sender);
         token.safeTransferFrom(msg.sender, address(this), contribution);
     }
 
@@ -177,6 +182,7 @@ contract OrbitCircle is ReentrancyGuard {
             m.defaults += 1;
             uncovered += contribution - covered;
             emit Defaulted(r, a, covered, contribution - covered);
+            if (address(registry) != address(0)) registry.recordMissed(a);
         }
 
         address recipient = members[r - 1];

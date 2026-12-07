@@ -27,14 +27,18 @@ for suite, data in suites.items():
             source = open(os.path.join(CONTRACTS, suite.split(":")[0])).read()
             for n in re.findall(r"function (invariant_\w+)\(", source):
                 tests.append({"name": n, "passed": result["status"] == "Success"})
+        elif name.startswith("test_print"):
+            continue  # prints inputs for the proof fixture; not a check
         else:
             tests.append({"name": name.split("(")[0], "passed": result["status"] == "Success"})
 
 code, cov = run(["forge", "coverage", "--report", "summary"], CONTRACTS)
 row = next(l for l in cov.splitlines() if "src/OrbitCircle.sol" in l)
 lines, statements, branches, functions = [c.split("%")[0].strip() + "%" for c in row.split("|")[2:6]]
+registry_row = next(l for l in cov.splitlines() if "src/RecordRegistry.sol" in l)
+registry_lines = registry_row.split("|")[2].split("%")[0].strip() + "%"
 
-code, unit = run(["node", "--test", "lib/feed.test.ts"], WEB)
+code, unit = run(["node", "--test", "lib/feed.test.ts", "lib/privateProof.test.ts"], WEB)
 if code != 0:
     sys.exit("unit tests failed; evidence not written\n" + unit[-2000:])
 unit_passed = int(re.search(r"pass (\d+)", unit).group(1))
@@ -43,6 +47,7 @@ evidence = {
     "generated": datetime.date.today().isoformat(),
     "contractTests": sorted(tests, key=lambda t: t["name"]),
     "coverage": {"lines": lines, "statements": statements, "branches": branches, "functions": functions},
+    "registryLines": registry_lines,
     "unitTestsPassed": unit_passed,
 }
 with open(os.path.join(WEB, "lib", "evidence.json"), "w") as f:

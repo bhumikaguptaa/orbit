@@ -115,18 +115,46 @@ step("D sees their own missed payment in the live activity");
 await A.page.goto(`${APP}/record`);
 await A.page.getByText("On-time payments").waitFor();
 await A.page.screenshot({ path: `${SHOTS}/05-record.png` });
-await A.page.goto(`${APP}/share`);
-await A.page.getByRole("button", { name: /Copy link: 1\+ on-time/ }).waitFor();
-assert.equal(await A.page.getByRole("button", { name: /^12\+ on-time payments \(you have 1/ }).isDisabled(), true);
-step("A can share a 1+ proof, not a 12+ proof");
+// The landlord (no wallet, no sign-in) asks for a proof.
+const landlordCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const landlord = await landlordCtx.newPage();
+landlord.on("pageerror", (e: Error) => errors.push(`landlord: ${e.message}`));
+await landlord.goto(`${APP}/verify`);
+await landlord.selectOption("#need", "1");
+await landlord.getByRole("button", { name: "Make request" }).click();
+const code = (await landlord.getByRole("status").filter({ hasText: "Request code" }).locator("b").innerText()).trim();
+step("landlord made a request code");
 
-const verifier = await browser.newPage(); // no sign-in: a landlord
-await verifier.goto(`${APP}/verify?a=${A.address}&min=1`);
-await verifier.getByText("✅ 1+ on-time payments, 0 missed").waitFor({ timeout: 30_000 });
-await verifier.screenshot({ path: `${SHOTS}/06-verify-pass.png` });
-await verifier.goto(`${APP}/verify?a=${D.address}&min=1`);
-await verifier.getByText(/❌ Does not meet 1\+/).waitFor({ timeout: 30_000 });
-step("verifier passes A and rejects D (D has a missed payment)");
+// A turns on private proofs and makes one for that request.
+await A.page.goto(`${APP}/share?min=1&code=${code}`);
+await A.page.getByRole("button", { name: "Turn on" }).click();
+await A.page.getByRole("button", { name: "Make private proof" }).waitFor({ timeout: 60_000 });
+await A.page.getByRole("button", { name: "Make private proof" }).click();
+await A.page.getByText("Proof ready").waitFor({ timeout: 240_000 });
+const proofUrl = (await A.page.getByRole("link", { name: "Preview what they will see" }).getAttribute("href"))!;
+await A.page.screenshot({ path: `${SHOTS}/06-proof-ready.png`, fullPage: true });
+assert.ok(!proofUrl.toLowerCase().includes(A.address.slice(2).toLowerCase()), "the proof link must not contain the address");
+step("A built a private proof in the browser");
+
+await landlord.goto(proofUrl);
+await landlord.getByText("✅ At least 1 on-time payment and none missed").waitFor({ timeout: 60_000 });
+await landlord.getByText("It matches a request made on this device").waitFor();
+assert.ok(!(await landlord.locator("main").innerText()).includes(A.address.slice(0, 6)));
+await landlord.screenshot({ path: `${SHOTS}/06-verify-pass.png` });
+step("landlord checks it with no wallet and sees only the claim");
+
+// Tampering: claim a higher minimum than was proven.
+const bytes = Buffer.from(proofUrl.split("#proof=")[1], "base64url");
+bytes[63] = 12;
+await landlord.goto(`${APP}/verify#proof=${bytes.toString("base64url")}`);
+await landlord.reload();
+await landlord.getByText("❌ This proof is not valid").waitFor({ timeout: 60_000 });
+step("an edited proof claiming 12 payments is rejected");
+
+await D.page.goto(`${APP}/share`);
+await D.page.getByRole("button", { name: "Turn on" }).click();
+await D.page.getByText("A record with a missed payment cannot be proven clean.").waitFor({ timeout: 60_000 });
+step("D, who missed a payment, cannot make a clean proof");
 
 await A.page.goto(`${APP}/demo`);
 await A.page.getByText("Circle 1", { exact: true }).waitFor({ timeout: 30_000 });
