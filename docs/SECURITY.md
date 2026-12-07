@@ -24,7 +24,7 @@ Run `cd packages/contracts && forge test` and `forge coverage`. Current numbers 
 
 ## Bug found and fixed (2026-12-07)
 `join()` did not close when the 30-day refund window opened. A member could take their deposit back with `refundUnstarted()`, stay a member, and the circle could still fill and start. They could then collect a pot with nothing at stake. Reproduced with a test, fixed by closing joining at the same moment refunds open.
-**The factory deployed on 2026-12-07 (`0x61eb...eaDf`) predates the fix and must be redeployed.** It had no circles when the bug was found.
+Redeployed the same day with the fix: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Sourcify exact match). The old factory `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` still has the bug; it had no circles when the bug was found. Do not use it.
 
 ## Known limits (not fixed)
 - No external audit; no static analyser (for example Slither) has been run.

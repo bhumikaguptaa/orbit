@@ -10,7 +10,7 @@ Two ways to run the demo. Rehearse the one you pick at least once.
 | Needs internet | Yes | Only at start (copies one contract) |
 
 ## Before the day (live)
-1. Redeploy the factory first (see `docs/SECURITY.md`) and update the address.
+1. Check that `/demo` shows no "deployed copy is older" warning.
 2. Make four test wallets: four browser profiles, click "Use a test wallet" in each.
 3. Send each a little Base Sepolia ETH and test USDC. Faucets give limited amounts, so use a small contribution such as $1: for 4 people each wallet then needs at most $7 (up to $3 deposit plus $4 of payments). With $100 it would need $700. Start a few days early.
 4. **At least one hour before presenting:** create a 4-person, 1-hour-round circle, join all four, have three pay round 1 and leave one unpaid. On stage you can then close round 1 live.

@@ -2,7 +2,7 @@ import type { Address } from "viem";
 
 // Base Sepolia (testnet). Public addresses, safe to commit; env vars can override them.
 export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS ||
-  "0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf") as Address;
+  "0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45") as Address;
 
 // Circle's test USDC on Base Sepolia (6 decimals). Free from Circle's faucet.
 export const USDC_ADDRESS = (process.env.NEXT_PUBLIC_USDC_ADDRESS ||
@@ -18,9 +18,9 @@ export const ROUND_LENGTHS = [
 
 /** Facts about the factory deployment, shown on /demo. Update together with the address after a redeploy. */
 export const DEPLOYMENT = {
-  factory: "0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf",
-  tx: "0x90be8a45c997565cb3ff3472faa0cf228b88d64b6978b628172355ebb905e0e0",
-  sourcify: "https://repo.sourcify.dev/84532/0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf",
-  // This deployment predates the join-window fix. Set to true after redeploying.
-  hasJoinWindowFix: false,
+  factory: "0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45",
+  tx: "0x77bea2d6d6fa62c42b46e6533c7191a9cd8c04c9bee353d48ed5342016ea3f08",
+  sourcify: "https://repo.sourcify.dev/84532/0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45",
+  // False when the deployed copy is older than the source; /demo then shows a warning.
+  hasJoinWindowFix: true,
 };

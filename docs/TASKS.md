@@ -48,7 +48,7 @@
 - [x] Proof page `/demo`, local demo mode, `docs/DEMO.md`, `docs/SECURITY.md`
 - [x] Source verified on Sourcify (current deployment)
 - [x] Reentrancy and invariant tests; join-window bug fixed
-- [ ] Owner redeploys the factory, then update the address, Sourcify link and `hasJoinWindowFix`
+- [x] Factory redeployed with the fix and verified (D-014)
 - [ ] Rehearse the demo
 - [ ] Static analysis (Slither) and an outside review
 
