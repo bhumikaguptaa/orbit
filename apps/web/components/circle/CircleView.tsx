@@ -42,7 +42,16 @@ function Inner({ address }: { address: Address }) {
   const { address: account } = useConnection();
   const client = usePublicClient();
   const qc = useQueryClient();
-  const now = useNow();
+  const localNow = useNow();
+  // Rounds end by the chain's clock, not this computer's, so measure the difference.
+  const chainSkew = useQuery({
+    queryKey: ["chain-skew"],
+    queryFn: async () => Number((await client!.getBlock()).timestamp) - Math.floor(Date.now() / 1000),
+    enabled: !!client,
+    refetchInterval: 15_000,
+  });
+  const skew = chainSkew.data ?? 0;
+  const now = localNow + skew;
   const { state, send, busy } = useSend();
   const [under, setUnder] = useState(false);
   const [tracker, setTracker] = useState<Tracker | null>(null);
@@ -114,7 +123,7 @@ function Inner({ address }: { address: Address }) {
     const approve = need > 0n && allowance < need;
     const steps = [...(approve ? ["Approve test USDC for this circle"] : []), LABELS[fn], "Confirmed on the network"];
     let index = 0;
-    const show = (failed = false) => setTracker({ title: LABELS[fn], steps, index, failed });
+    const show = (failed = false) => setTracker({ title: "Latest action", steps, index, failed });
     show();
     if (approve) {
       const ok = await send({ address: c!.token, abi: erc20Abi, functionName: "approve", args: [address, need] });
@@ -176,7 +185,13 @@ function Inner({ address }: { address: Address }) {
           {running && me && (
             <div className="card">
               <h2>Your payment for round {c.currentRound}</h2>
-              <p>You win round {me.position}.</p>
+              <p>
+                {me.position === c.currentRound
+                  ? "This round is yours: you receive the whole pot."
+                  : me.position < c.currentRound
+                    ? `You already received your pot in round ${me.position}. Keep paying so the others get theirs.`
+                    : `You receive the pot in round ${me.position}, in ${me.position - c.currentRound} round(s).`}
+              </p>
               {me.paidThisRound ? (
                 <p><b>✓ You paid this round.</b></p>
               ) : (
@@ -214,7 +229,7 @@ function Inner({ address }: { address: Address }) {
               <>
                 <h2>Round {c.currentRound} of {c.memberCount}</h2>
                 <p className="note" style={{ textAlign: "left" }}>{now < periodEnd ? "Time left to pay" : "Time is up, waiting for the round to be closed"}</p>
-                {now < periodEnd ? <Countdown to={periodEnd} /> : <span className="countdown">0m 00s</span>}
+                {now < periodEnd ? <Countdown to={periodEnd} skew={skew} /> : <span className="countdown">0m 00s</span>}
                 <p className="note" style={{ textAlign: "left" }}>Round ends {date(periodEnd)}</p>
               </>
             ) : filling ? (

@@ -5,15 +5,17 @@ import { useBalance, useConnection, useReadContract } from "wagmi";
 import { USDC_ADDRESS } from "@/lib/contracts";
 import { TEST_WALLET_ID } from "@/lib/testWallet";
 import { formatUsd } from "@/lib/money";
+import { useMounted } from "@/lib/useMounted";
 
 /** Shown only for the test wallet: its address, balances, and where to get free test funds. */
 export default function FundCard() {
   const { address, connector } = useConnection();
+  const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const eth = useBalance({ address, query: { refetchInterval: 8000 } });
   const usdc = useReadContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address, refetchInterval: 8000 } });
 
-  if (!address || connector?.id !== TEST_WALLET_ID) return null;
+  if (!mounted || !address || connector?.id !== TEST_WALLET_ID) return null;
   const ethValue = eth.data ? Number(formatEther(eth.data.value)) : 0;
 
   return (

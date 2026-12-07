@@ -1,5 +1,6 @@
 import type { Address, PublicClient } from "viem";
 import { orbitCircleAbi } from "./abi/OrbitCircle.ts";
+import { orbitCircleFactoryAbi } from "./abi/OrbitCircleFactory.ts";
 import type { RawEvent } from "./feed.ts";
 
 export type RoundInfo = { round: number; recipient: Address; paidOut: bigint; shortfall: bigint; forfeited: boolean };
@@ -116,4 +117,33 @@ export async function loadEvents(client: PublicClient, address: Address, created
     }
   }
   return [];
+}
+
+export type RecordRow = { circle: Address; position: number; onTime: number; defaults: number };
+export type PaymentRecord = { onTime: number; defaults: number; circles: RecordRow[] };
+
+/**
+ * A person's payment record across every circle from the factory.
+ * This reads public chain data: it is a record, not a private proof. It scans all circles, which is fine at class scale.
+ */
+export async function loadRecord(client: PublicClient, factory: Address, account: Address): Promise<PaymentRecord> {
+  const n = Number(await client.readContract({ address: factory, abi: orbitCircleFactoryAbi, functionName: "circlesLength" }));
+  const circles = await Promise.all(
+    Array.from({ length: n }, (_, i) => client.readContract({ address: factory, abi: orbitCircleFactoryAbi, functionName: "circles", args: [BigInt(i)] })),
+  );
+  const rows = await Promise.all(
+    circles.map(async (circle) => {
+      const [info, rec] = await Promise.all([
+        client.readContract({ address: circle, abi: orbitCircleAbi, functionName: "memberInfo", args: [account] }),
+        client.readContract({ address: circle, abi: orbitCircleAbi, functionName: "record", args: [account] }),
+      ]);
+      return { circle, position: info[0], onTime: rec[0], defaults: rec[1] };
+    }),
+  );
+  const mine = rows.filter((r) => r.position !== 0);
+  return {
+    onTime: mine.reduce((t, r) => t + r.onTime, 0),
+    defaults: mine.reduce((t, r) => t + r.defaults, 0),
+    circles: mine,
+  };
 }

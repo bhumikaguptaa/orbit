@@ -4,13 +4,15 @@ import { useRouter } from "next/navigation";
 import { useConnection, useDisconnect } from "wagmi";
 import { nickname } from "@/lib/names";
 import { shortAddress } from "@/lib/feed";
+import { useMounted } from "@/lib/useMounted";
 
 export default function AccountMenu() {
   const router = useRouter();
   const { address, isConnected } = useConnection();
   const { mutate: disconnect } = useDisconnect();
   const [copied, setCopied] = useState(false);
-  if (!isConnected || !address) return null;
+  const mounted = useMounted();
+  if (!mounted || !isConnected || !address) return null;
 
   return (
     <details className="account">

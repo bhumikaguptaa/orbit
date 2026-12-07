@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useConnection } from "wagmi";
+import { useMounted } from "@/lib/useMounted";
 
 export default function RequireWallet({ children }: { children: React.ReactNode }) {
-  const { isConnected } = useConnection();
+  const { isConnected, status } = useConnection();
+  const mounted = useMounted();
+  if (!mounted || status === "reconnecting" || status === "connecting") return <p>Loading...</p>;
   if (!isConnected) {
     return (
       <div className="card narrow">
