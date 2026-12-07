@@ -128,6 +128,12 @@ await verifier.goto(`${APP}/verify?a=${D.address}&min=1`);
 await verifier.getByText(/❌ Does not meet 1\+/).waitFor({ timeout: 30_000 });
 step("verifier passes A and rejects D (D has a missed payment)");
 
+await A.page.goto(`${APP}/demo`);
+await A.page.getByText("Circle 1", { exact: true }).waitFor({ timeout: 30_000 });
+assert.equal(await A.page.getByText("not tested").count(), 0, "every security claim has a passing test");
+await A.page.screenshot({ path: `${SHOTS}/07-demo.png`, fullPage: true });
+step("proof page lists the circle, wallet, security claims and test results");
+
 assert.deepEqual(errors, [], `browser errors:\n${errors.join("\n")}`);
 console.log("E2E PASSED");
 await browser.close();

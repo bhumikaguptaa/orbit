@@ -162,12 +162,19 @@ function Inner({ address }: { address: Address }) {
             <p className="note">Your test USDC: {formatUsd(balance)}</p>
           </div>
 
-          {filling && !me && !full && (
+          {filling && !me && !full && now <= c.createdAt + JOIN_WINDOW && (
             <div className="card">
               <h2>Join this circle</h2>
               <p>You would be person {c.members.length + 1} of {c.memberCount}, so you win round {c.members.length + 1}. You lock a safety deposit of {formatUsd(joinNeed)} and get back what is left at the end.</p>
               {short(joinNeed) && faucet}
               <button onClick={() => act("join", joinNeed)} disabled={busy || short(joinNeed)}>Join and lock {formatUsd(joinNeed)}</button>
+            </div>
+          )}
+
+          {filling && !me && now > c.createdAt + JOIN_WINDOW && (
+            <div className="card">
+              <h2>Joining has closed</h2>
+              <p>This circle did not fill within 30 days. Members can take their deposits back.</p>
             </div>
           )}
 

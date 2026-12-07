@@ -61,3 +61,10 @@ Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle`
 - Wallet-dependent screens wait until the browser has loaded before choosing what to show; before that, the server and browser rendered different HTML (hydration errors found by the browser test).
 - `apps/web/scripts/e2e.sh` runs four simulated people through create, join, pay, a missed payment, close, record, share and verify in real Chrome on a local chain with Multicall3 copied from Base Sepolia. Run it with `PW_DIR=<folder with playwright-core> ./scripts/e2e.sh`. Not part of CI yet.
 - `NEXT_DIST_DIR` lets a second dev server run with its own build folder.
+
+## D-013: Demo and evidence (2026-12-07)
+- `/demo` ("How it works and proof") shows deployed contracts, Sourcify verification, the wallet, each security claim next to its test, known limits and recorded test results.
+- Test numbers come from `scripts/gen-evidence.py`, never typed by hand. Re-run it after changing contracts or tests.
+- `apps/web/scripts/demo.sh` is a bannered local mode for presenting without faucets or waiting an hour.
+- Join-window bug found and fixed; see `docs/SECURITY.md`. Redeploy pending.
+- Docs for the presentation: `docs/DEMO.md`, `docs/SECURITY.md`, `docs/screens/`.

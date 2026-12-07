@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import Link from "next/link";
 import Providers from "./providers";
 import AccountMenu from "@/components/AccountMenu";
 import { Inter, Space_Grotesk } from "next/font/google";
@@ -33,9 +34,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="spacer" />
               <AccountMenu />
             </header>
+            {process.env.NEXT_PUBLIC_LOCAL_DEMO === "1" && (
+              <p role="status" className="field-error">
+                LOCAL DEMO CHAIN on this laptop, not Base Sepolia. Block explorer links will not find these circles or wallets.
+              </p>
+            )}
             {children}
           </Providers>
-          <p className="note">Unaudited testnet draft. Sample data. No real money.</p>
+          <p className="note">Unaudited testnet draft. Test money only. <Link href="/demo">How it works and proof</Link></p>
         </main>
       </body>
     </html>

@@ -44,5 +44,13 @@
 - [ ] Add the e2e test to CI
 - [ ] Zero-knowledge proof (private version of Verify)
 
+## Milestone 6: Demo, evidence, security
+- [x] Proof page `/demo`, local demo mode, `docs/DEMO.md`, `docs/SECURITY.md`
+- [x] Source verified on Sourcify (current deployment)
+- [x] Reentrancy and invariant tests; join-window bug fixed
+- [ ] Owner redeploys the factory, then update the address, Sourcify link and `hasJoinWindowFix`
+- [ ] Rehearse the demo
+- [ ] Static analysis (Slither) and an outside review
+
 ## Later (not started)
 - Random draw and auction orders, proof builder, transaction tracker
