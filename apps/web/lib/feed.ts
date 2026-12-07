@@ -1,4 +1,5 @@
 import { formatUsd } from "./money.ts";
+import { nickname } from "./names.ts";
 
 export type RawEvent = {
   eventName?: string;
@@ -15,7 +16,7 @@ export function shortAddress(a: string) {
 
 export function who(addr: unknown, me?: string) {
   const a = String(addr);
-  return me && a.toLowerCase() === me.toLowerCase() ? "You" : shortAddress(a);
+  return me && a.toLowerCase() === me.toLowerCase() ? "You" : nickname(a);
 }
 
 /** "Priya received $900 of $1,000 for round 4" (the shortfall is never hidden). */

@@ -45,7 +45,17 @@ export default function OrbitRing({ memberCount, members, paidThisRound, current
             <title>
               {joined ? `${who(members[i], me)}, position ${i + 1}${paid ? ", paid" : ""}${isRecipient ? ", receives this round" : ""}` : `Position ${i + 1}, open`}
             </title>
+            {paid && (
+              <circle
+                className="coin"
+                cx={x}
+                cy={y}
+                r={5}
+                style={{ "--dx": `${c - x}px`, "--dy": `${c - y}px`, animationDelay: `${(i % 6) * 0.4}s` } as React.CSSProperties}
+              />
+            )}
             <circle
+              className={isRecipient ? "recipient-ring" : undefined}
               cx={x}
               cy={y}
               r={17}
