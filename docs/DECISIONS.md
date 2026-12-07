@@ -72,3 +72,20 @@ Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle`
 ## D-014: Factory redeployed with the join-window fix (2026-12-07)
 - Factory: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Base Sepolia), tx `0x77bea2d6d6fa62c42b46e6533c7191a9cd8c04c9bee353d48ed5342016ea3f08`, block 68780547. Sourcify exact match with the source on `main`.
 - Replaces `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` (D-009), which must not be used.
+
+## D-015: Private proof with Noir (PROPOSED, nothing built or installed)
+From the owner's summary of the Orca brief (`orbit-orca-prompt.md`; the file itself has not been read here).
+- Noir circuit in `circuits/` (Backend owns it). Prove "at least N on-time payments and 0 missed": N public; counts and salt private.
+- Commitment with Poseidon; the salt stays in the member's app and never goes on-chain.
+- Noir-generated Solidity verifier (`ProofVerifier`) on Base Sepolia. Proof built in the browser. Landlord page checks it with a read-only call, no wallet.
+- Proof builder shows what is being proven, progress while building, and what the landlord will and will not see.
+
+**Open design problem (needs approval before building).** A contract cannot compute `Poseidon(onTime, missed, salt)` without the salt, and cannot trust a commitment the member computes. Checking a proof against one member's stored commitment would also reveal which member it is. Proposed change:
+- Member registers `id = Poseidon(salt)` once.
+- A shared `RecordRegistry`, written only by factory-made circles, stores the leaf `Poseidon(id, onTime, missed)` per member in an updatable Merkle tree, so counts add up across circles.
+- The circuit proves a leaf in the current tree meets the statement, without revealing which. Only the current root is accepted, so an old clean record cannot be reused after a miss.
+
+**Known gaps to keep documented**
+- No proof of who is sending the proof. Plan: include a landlord-chosen challenge as a public input, which stops reuse with another landlord but not the owner lending a proof.
+- Small anonymity set on testnet. Counts per address are already public on-chain; the proof only hides which address is yours.
+- Setup trust: Noir's usual backend uses a universal setup rather than a per-circuit demo ceremony. Confirm for the installed version before claiming either way.
