@@ -17,7 +17,7 @@ export default function FundCard() {
   const ethValue = eth.data ? Number(formatEther(eth.data.value)) : 0;
 
   return (
-    <div className="card">
+    <div className="card narrow">
       <h2>Fund your test wallet</h2>
       <p className="note" style={{ wordBreak: "break-all" }}>{address}</p>
       <button className="secondary" onClick={async () => { await navigator.clipboard.writeText(address); setCopied(true); }}>

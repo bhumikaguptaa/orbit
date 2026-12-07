@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import Providers from "./providers";
-import WalletBadge from "@/components/WalletBadge";
+import AccountMenu from "@/components/AccountMenu";
 import { Inter, Space_Grotesk } from "next/font/google";
 
 const body = Inter({ subsets: ["latin"], variable: "--body" });
@@ -26,9 +26,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" className={`${body.variable} ${heading.variable}`}>
       <body>
         <main>
-          <header><Logo /><span className="brand">orbit</span></header>
           <Providers>
-            <WalletBadge />
+            <header>
+              <Logo />
+              <span className="brand">orbit</span>
+              <span className="spacer" />
+              <AccountMenu />
+            </header>
             {children}
           </Providers>
           <p className="note">Unaudited testnet draft. Sample data. No real money.</p>

@@ -5,7 +5,7 @@ export default function CircleHub() {
   return (
     <>
     <FundCard />
-    <div className="card">
+    <div className="card narrow">
       <h1>Your circle</h1>
       <p>Start a new savings circle, or join one with an invite code.</p>
       <Link className="btn" href="/circle/create">Create a circle</Link>

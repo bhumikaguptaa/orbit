@@ -15,7 +15,7 @@ export default function Join() {
   const address = parse(code);
 
   return (
-    <>
+    <div className="narrow">
       <div className="card">
         <h2>Join a circle</h2>
         <label htmlFor="code">Invite link or circle address</label>
@@ -23,6 +23,6 @@ export default function Join() {
         {code && !address && <p role="alert" className="note">That does not look like a circle link or address.</p>}
       </div>
       <button onClick={() => address && router.push(`/circle/${address}`)} disabled={!address}>Look at this circle</button>
-    </>
+    </div>
   );
 }
