@@ -9,3 +9,4 @@ node_modules/
 next-env.d.ts
 .next-*/
 .next-demo-addresses.json
+.testnet-run.json
