@@ -1,0 +1,128 @@
+{
+  "generated": "2026-12-07",
+  "contractTests": [
+    {
+      "name": "invariant_noMoneyCreatedOrLost",
+      "passed": true
+    },
+    {
+      "name": "invariant_vaultCoversDepositsAndReserve",
+      "passed": true
+    },
+    {
+      "name": "testFuzz_collateralNeverExceedsFull",
+      "passed": true
+    },
+    {
+      "name": "test_attack_lastMemberSkipsEveryRound",
+      "passed": true
+    },
+    {
+      "name": "test_attack_middleMemberSkipsEveryRound",
+      "passed": true
+    },
+    {
+      "name": "test_canJoinUntilTheLastSecondButNotRefundYet",
+      "passed": true
+    },
+    {
+      "name": "test_cannotJoinTwiceOrWhenFull",
+      "passed": true
+    },
+    {
+      "name": "test_cannotPayBeforeStart",
+      "passed": true
+    },
+    {
+      "name": "test_cannotPayTwiceInARound",
+      "passed": true
+    },
+    {
+      "name": "test_cannotSettleWhileRoundOpen",
+      "passed": true
+    },
+    {
+      "name": "test_cannotWithdrawTwice",
+      "passed": true
+    },
+    {
+      "name": "test_collateralFormula",
+      "passed": true
+    },
+    {
+      "name": "test_collateralFormulaPartial",
+      "passed": true
+    },
+    {
+      "name": "test_constructorRejectsBadParams",
+      "passed": true
+    },
+    {
+      "name": "test_factoryCreatesAndLists",
+      "passed": true
+    },
+    {
+      "name": "test_happyPathFullCircle",
+      "passed": true
+    },
+    {
+      "name": "test_missedPaymentCoveredByCollateral",
+      "passed": true
+    },
+    {
+      "name": "test_missedPaymentForfeitsPayout",
+      "passed": true
+    },
+    {
+      "name": "test_nonMemberCannotPay",
+      "passed": true
+    },
+    {
+      "name": "test_outsiderCannotTakeMoney",
+      "passed": true
+    },
+    {
+      "name": "test_positionIsJoinOrderAndCollateralLocked",
+      "passed": true
+    },
+    {
+      "name": "test_reentryDuringPayIsBlocked",
+      "passed": true
+    },
+    {
+      "name": "test_reentryDuringPayoutIsBlocked",
+      "passed": true
+    },
+    {
+      "name": "test_refundIfNeverFills",
+      "passed": true
+    },
+    {
+      "name": "test_refundedCircleCanNeverStart",
+      "passed": true
+    },
+    {
+      "name": "test_reserveCoversLaterShortfall",
+      "passed": true
+    },
+    {
+      "name": "test_shortfallIsVisible",
+      "passed": true
+    },
+    {
+      "name": "test_startsWhenFull",
+      "passed": true
+    },
+    {
+      "name": "test_withdrawOnlyAfterFinished",
+      "passed": true
+    }
+  ],
+  "coverage": {
+    "lines": "100.00%",
+    "statements": "100.00%",
+    "branches": "91.67%",
+    "functions": "100.00%"
+  },
+  "unitTestsPassed": 6
+}

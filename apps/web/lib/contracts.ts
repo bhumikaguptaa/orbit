@@ -15,3 +15,12 @@ export const ROUND_LENGTHS = [
   { label: "1 day", seconds: 86_400 },
   { label: "30 days (monthly)", seconds: 2_592_000 },
 ] as const;
+
+/** Facts about the factory deployment, shown on /demo. Update together with the address after a redeploy. */
+export const DEPLOYMENT = {
+  factory: "0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf",
+  tx: "0x90be8a45c997565cb3ff3472faa0cf228b88d64b6978b628172355ebb905e0e0",
+  sourcify: "https://repo.sourcify.dev/84532/0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf",
+  // This deployment predates the join-window fix. Set to true after redeploying.
+  hasJoinWindowFix: false,
+};

@@ -13,3 +13,5 @@ Layout: `apps/web` (Next.js, TypeScript). Docs: `docs/` (`TASKS.md`, `DECISIONS.
 Contracts: `cd packages/contracts && forge test` (needs [Foundry](https://getfoundry.sh)). After cloning, run `git submodule update --init --recursive`.
 
 Tests: `pnpm test` (unit), `cd packages/contracts && forge test`, and a browser end-to-end run with `PW_DIR=<playwright-core folder> apps/web/scripts/e2e.sh` (local chain, real Chrome).
+
+Presenting: `docs/DEMO.md`. Security notes: `docs/SECURITY.md`. In the app: the footer link "How it works and proof" (`/demo`).

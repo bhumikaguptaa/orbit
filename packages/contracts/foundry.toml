@@ -13,3 +13,8 @@ runs = 256
 
 [rpc_endpoints]
 base_sepolia = "https://sepolia.base.org"
+
+[invariant]
+runs = 256
+depth = 64
+fail_on_revert = false

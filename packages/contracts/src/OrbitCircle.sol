@@ -124,6 +124,9 @@ contract OrbitCircle is ReentrancyGuard {
     /// @notice Join and lock collateral. Position is the order of joining; it cannot be chosen.
     function join() external nonReentrant {
         require(startTime == 0, "started");
+        // Joining closes when refunds open. Otherwise a member could take their deposit back and the
+        // circle could still fill and start, leaving them in it with nothing at stake.
+        require(block.timestamp <= createdAt + JOIN_WINDOW, "join closed");
         require(members.length < memberCount, "full");
         require(memberInfo[msg.sender].position == 0, "already member");
 
