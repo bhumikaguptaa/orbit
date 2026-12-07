@@ -5,175 +5,349 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {RecordRegistry} from "./RecordRegistry.sol";
+import {OrderRandomizer} from "./OrderRandomizer.sol";
+import {IAutomationCompatible} from "./interfaces/External.sol";
+
+enum OrderMode {
+    Fixed, // order of joining
+    Random, // drawn with Chainlink VRF once the circle is full
+    Auction // members bid a discount to receive early
+}
+
+struct CircleParams {
+    address token;
+    uint256 contribution; // token units per member per round
+    uint8 members; // 4 to 20
+    uint32 roundLength; // seconds
+    uint32 gracePeriod; // seconds after a round's deadline in which a payment counts as late
+    OrderMode orderMode;
+    uint16 collateralBps; // 0 to 10000
+}
 
 /// @title OrbitCircle
-/// @notice One savings circle with a fixed payout order. The pot is held by this contract.
-/// Position = order of joining. Round r pays position r.
+/// @notice One savings circle (the brief's "CircleVault"). The pot is held by this contract.
 ///
 /// Rules:
-/// - Collateral = contribution * max(position - 1, members - position) * collateralBps / 10000.
-///   It covers the worse of two risks: skipping before your turn, or leaving after it.
-/// - A missed payment is taken from the member's collateral.
+/// - Collateral covers what you could fail to pay: with a fixed order,
+///   contribution * max(position - 1, members - position) * collateralBps / 10000.
+///   With a random or auction order your turn is not known when you join, so everyone posts
+///   contribution * (members - 1) * collateralBps / 10000.
+/// - Paying by the deadline is "on time"; within the grace period "late"; after that "missed",
+///   and the payment is taken from your collateral.
 /// - A member who has missed any payment forfeits their payout. That pot stays in the vault
 ///   (the reserve) and covers later shortfalls. Whatever is left goes back, at the end, to
 ///   members who never missed a payment.
+/// - Auction: the highest bidder receives the pot less their bid. The bid is shared among the
+///   other members who never missed.
 /// - If collateral and reserve cannot cover a miss, the recipient is paid less. The shortfall
 ///   is stored and emitted, never silent.
 ///
 /// UNAUDITED TESTNET DRAFT. Do not use with real money.
-contract OrbitCircle is ReentrancyGuard {
+contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
     using SafeERC20 for IERC20;
 
-    // ---- parameters (immutable) ----
-    IERC20 public immutable token;
-    uint256 public immutable contribution; // token units per member per round
-    uint256 public immutable memberCount; // 4 to 20
-    uint256 public immutable collateralBps; // 0 to 10000
-    uint256 public immutable roundDuration; // seconds
-    uint256 public immutable createdAt;
-    RecordRegistry public immutable registry; // zero for a circle not made by the factory
+    enum State {
+        Open,
+        Active,
+        Completed
+    }
 
     uint256 public constant MIN_MEMBERS = 4;
     uint256 public constant MAX_MEMBERS = 20;
+    uint256 public constant MIN_ROUND = 5 minutes; // short on purpose, for testnet demos
     uint256 public constant JOIN_WINDOW = 30 days;
+    uint256 public constant DRAW_RETRY = 1 hours;
+
+    // ---- parameters (immutable) ----
+    IERC20 public immutable token;
+    uint256 public immutable contribution;
+    uint256 public immutable memberCount;
+    uint256 public immutable collateralBps;
+    uint256 public immutable roundDuration;
+    uint256 public immutable gracePeriod;
+    OrderMode public immutable orderMode;
+    uint256 public immutable createdAt;
+    RecordRegistry public immutable registry; // zero for a circle not made by the factory
+    OrderRandomizer public immutable randomizer; // zero when random order is unavailable
 
     // ---- state ----
     struct Member {
-        uint8 position; // 0 = not a member
+        uint8 seat; // order of joining, 1-based; 0 = not a member
+        uint8 position; // round in which they receive; 0 = not decided yet
         uint32 onTime;
+        uint32 late;
         uint32 defaults;
-        bool withdrawn;
+        bool claimed;
         uint256 collateral;
+        uint256 earnings; // share of auction discounts
     }
 
-    /// @notice What a round actually paid. `shortfall` = expected pot minus paidOut.
+    /// @notice What a round actually paid.
     struct RoundResult {
         address recipient;
         uint256 paidOut;
         uint256 shortfall;
+        uint256 discount; // auction: the winning bid, shared with others
         bool forfeited; // recipient had missed a payment, so nothing was paid out
     }
 
-    address[] public members; // index = position - 1
+    struct Bid {
+        address bidder;
+        uint256 discount;
+    }
+
+    address[] public members; // index = seat - 1
     mapping(address => Member) public memberInfo;
+    mapping(uint256 => address) public recipientAt; // round => member, once decided
     mapping(uint256 => mapping(address => bool)) public paid; // round => member => paid
     mapping(uint256 => RoundResult) public roundResult;
-    uint256 public startTime; // 0 until the circle is full
+    mapping(uint256 => Bid) public highestBid;
+    uint256 public startTime; // 0 until the circle starts
     uint256 public settledRounds;
-    uint256 public reserve; // forfeited pots, kept to cover shortfalls
-    uint256 public reserveShare; // per on-time member, fixed after the last round
+    uint256 public reserve;
+    uint256 public reserveShare; // per never-missed member, fixed after the last round
+    uint256 public lastDrawRequest;
 
     // ---- events (the activity feed and timeline are built from these) ----
-    event Joined(address indexed member, uint256 position, uint256 collateral);
+    event Joined(address indexed member, uint256 seat, uint256 collateral);
     event Started(uint256 startTime);
-    event Paid(uint256 indexed round, address indexed member);
+    event OrderDrawn(address[] order);
+    event Contributed(uint256 indexed round, address indexed member, bool late);
     event Defaulted(uint256 indexed round, address indexed member, uint256 covered, uint256 shortfall);
-    /// @dev Priya received `paidOut` of `paidOut + shortfall`.
-    event RoundSettled(
-        uint256 indexed round, address indexed recipient, uint256 paidOut, uint256 shortfall, bool forfeited
+    event BidPlaced(uint256 indexed round, address indexed member, uint256 discount);
+    /// @dev Priya received `paidOut`; `shortfall` is what the pot was missing.
+    event PaidOut(
+        uint256 indexed round,
+        address indexed recipient,
+        uint256 paidOut,
+        uint256 shortfall,
+        bool forfeited,
+        uint256 discount
     );
-    event Withdrawn(address indexed member, uint256 collateral, uint256 reserveShare);
+    event RoundAdvanced(uint256 round);
+    event CircleCompleted();
+    event Claimed(address indexed member, uint256 collateral, uint256 bonus);
 
-    constructor(
-        address token_,
-        uint256 contribution_,
-        uint256 memberCount_,
-        uint256 collateralBps_,
-        uint256 roundDuration_,
-        RecordRegistry registry_
-    ) {
-        require(token_ != address(0), "token");
-        require(contribution_ > 0, "contribution");
-        require(memberCount_ >= MIN_MEMBERS && memberCount_ <= MAX_MEMBERS, "members");
-        require(collateralBps_ <= 10_000, "bps");
-        require(roundDuration_ >= 1 hours, "duration");
-        token = IERC20(token_);
-        contribution = contribution_;
-        memberCount = memberCount_;
-        collateralBps = collateralBps_;
-        roundDuration = roundDuration_;
+    constructor(CircleParams memory p, RecordRegistry registry_, OrderRandomizer randomizer_) {
+        require(p.token != address(0), "token");
+        require(p.contribution > 0, "contribution");
+        require(p.members >= MIN_MEMBERS && p.members <= MAX_MEMBERS, "members");
+        require(p.collateralBps <= 10_000, "bps");
+        require(p.roundLength >= MIN_ROUND, "duration");
+        require(p.gracePeriod <= p.roundLength, "grace");
+        require(p.orderMode != OrderMode.Random || address(randomizer_) != address(0), "no randomness");
+        token = IERC20(p.token);
+        contribution = p.contribution;
+        memberCount = p.members;
+        collateralBps = p.collateralBps;
+        roundDuration = p.roundLength;
+        gracePeriod = p.gracePeriod;
+        orderMode = p.orderMode;
         createdAt = block.timestamp;
         registry = registry_;
+        randomizer = randomizer_;
     }
 
     // ---- views ----
 
-    /// @notice contribution * max(position - 1, members - position) * collateralBps / 10000
-    function collateralFor(uint256 position) public view returns (uint256) {
-        uint256 before = position - 1; // rounds you could skip before your turn
-        uint256 afterTurn = memberCount - position; // rounds you could skip after your turn
-        uint256 worst = before > afterTurn ? before : afterTurn;
+    /// @notice Collateral for the member who takes seat `seat` (the position, with a fixed order).
+    function collateralFor(uint256 seat) public view returns (uint256) {
+        uint256 worst = memberCount - 1;
+        if (orderMode == OrderMode.Fixed) {
+            uint256 before = seat - 1; // rounds you could skip before your turn
+            uint256 afterTurn = memberCount - seat; // rounds you could skip after your turn
+            worst = before > afterTurn ? before : afterTurn;
+        }
         return (contribution * worst * collateralBps) / 10_000;
     }
 
-    /// @notice 0 before start, 1..memberCount while running, memberCount + 1 after the last round.
+    /// @notice 0 before start, 1..memberCount while running, memberCount + 1 after the last deadline.
     function currentRound() public view returns (uint256) {
         if (startTime == 0) return 0;
         uint256 r = (block.timestamp - startTime) / roundDuration + 1;
         return r > memberCount ? memberCount + 1 : r;
     }
 
+    function state() external view returns (State) {
+        if (startTime == 0) return State.Open;
+        return settledRounds == memberCount ? State.Completed : State.Active;
+    }
+
+    function deadline(uint256 round) public view returns (uint256) {
+        return startTime + round * roundDuration;
+    }
+
+    /// @notice The round `member` would pay now, or 0 if nothing is due.
+    function dueRound(address member) public view returns (uint256) {
+        uint256 last = currentRound();
+        if (last > memberCount) last = memberCount;
+        for (uint256 r = settledRounds + 1; r <= last; r++) {
+            if (!paid[r][member] && block.timestamp < deadline(r) + gracePeriod) return r;
+        }
+        return 0;
+    }
+
     function membersLength() external view returns (uint256) {
         return members.length;
     }
 
-    /// @notice Raw payment record for the future verifier.
-    function record(address member) external view returns (uint32 onTime, uint32 defaults) {
+    function record(address member) external view returns (uint32 onTime, uint32 late, uint32 defaults) {
         Member storage m = memberInfo[member];
-        return (m.onTime, m.defaults);
+        return (m.onTime, m.late, m.defaults);
     }
 
-    // ---- actions ----
+    // ---- joining ----
 
-    /// @notice Join and lock collateral. Position is the order of joining; it cannot be chosen.
+    /// @notice Join and lock collateral. Nobody can choose their payout position.
     function join() external nonReentrant {
         require(startTime == 0, "started");
         // Joining closes when refunds open. Otherwise a member could take their deposit back and the
         // circle could still fill and start, leaving them in it with nothing at stake.
         require(block.timestamp <= createdAt + JOIN_WINDOW, "join closed");
         require(members.length < memberCount, "full");
-        require(memberInfo[msg.sender].position == 0, "already member");
+        require(memberInfo[msg.sender].seat == 0, "already member");
 
-        uint256 position = members.length + 1;
-        uint256 collateral = collateralFor(position);
-        memberInfo[msg.sender] =
-            Member({position: uint8(position), onTime: 0, defaults: 0, withdrawn: false, collateral: collateral});
+        uint256 seat = members.length + 1;
+        uint256 collateral = collateralFor(seat);
+        Member storage m = memberInfo[msg.sender];
+        m.seat = uint8(seat);
+        m.collateral = collateral;
+        if (orderMode == OrderMode.Fixed) {
+            m.position = uint8(seat);
+            recipientAt[seat] = msg.sender;
+        }
         members.push(msg.sender);
-        emit Joined(msg.sender, position, collateral);
+        emit Joined(msg.sender, seat, collateral);
 
         if (collateral > 0) token.safeTransferFrom(msg.sender, address(this), collateral);
 
         if (members.length == memberCount) {
-            startTime = block.timestamp;
-            emit Started(startTime);
+            if (orderMode == OrderMode.Random) _requestDraw();
+            else _start();
         }
     }
 
-    /// @notice Pay this round's contribution. Allowed once per round, while the round is open.
-    function pay() external nonReentrant {
-        uint256 r = currentRound();
-        require(r >= 1 && r <= memberCount, "not running");
-        require(memberInfo[msg.sender].position != 0, "not member");
-        require(!paid[r][msg.sender], "already paid");
+    /// @notice Ask for the random draw again if the first request was never answered.
+    function requestDraw() external nonReentrant {
+        require(orderMode == OrderMode.Random && startTime == 0 && members.length == memberCount, "no draw due");
+        require(memberInfo[msg.sender].seat != 0, "not member");
+        require(block.timestamp >= lastDrawRequest + DRAW_RETRY, "too soon");
+        _requestDraw();
+    }
+
+    /// @notice The randomizer delivers the verified random number; this shuffles the order.
+    function setOrder(uint256 seed) external {
+        require(msg.sender == address(randomizer), "not randomizer");
+        // A second answer, or one arriving after refunds opened, changes nothing.
+        if (startTime != 0 || members.length != memberCount || block.timestamp > createdAt + JOIN_WINDOW) return;
+
+        address[] memory order = members;
+        for (uint256 i = order.length - 1; i > 0; i--) {
+            uint256 j = uint256(keccak256(abi.encode(seed, i))) % (i + 1);
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+        for (uint256 i = 0; i < order.length; i++) {
+            recipientAt[i + 1] = order[i];
+            memberInfo[order[i]].position = uint8(i + 1);
+        }
+        emit OrderDrawn(order);
+        _start();
+    }
+
+    // ---- paying ----
+
+    /// @notice Pay the oldest round you still owe that has not closed.
+    function contribute() external nonReentrant {
+        require(memberInfo[msg.sender].seat != 0, "not member");
+        uint256 r = dueRound(msg.sender);
+        require(r != 0, "nothing due");
+        bool isLate = block.timestamp >= deadline(r);
 
         paid[r][msg.sender] = true;
-        memberInfo[msg.sender].onTime += 1;
-        emit Paid(r, msg.sender);
-        if (address(registry) != address(0)) registry.recordPaid(msg.sender);
+        if (isLate) memberInfo[msg.sender].late += 1;
+        else memberInfo[msg.sender].onTime += 1;
+        emit Contributed(r, msg.sender, isLate);
+        if (address(registry) != address(0)) registry.recordPayment(msg.sender, uint8(r), isLate);
         token.safeTransferFrom(msg.sender, address(this), contribution);
     }
 
-    /// @notice After a round ends, anyone can settle it: cover misses from collateral, then pay or forfeit.
-    function settleRound() external nonReentrant {
+    /// @notice Auction mode: offer to take this round's pot early for `discount` less.
+    function bid(uint256 discount) external nonReentrant {
+        require(orderMode == OrderMode.Auction, "not an auction");
         uint256 r = settledRounds + 1;
-        require(startTime != 0 && r <= memberCount, "nothing to settle");
-        require(block.timestamp >= startTime + r * roundDuration, "round open");
+        require(startTime != 0 && r <= memberCount && block.timestamp < deadline(r), "bidding closed");
+        require(currentRound() >= r, "round not open");
+        Member storage m = memberInfo[msg.sender];
+        require(m.seat != 0 && m.position == 0 && m.defaults == 0, "cannot bid");
+        require(discount > highestBid[r].discount, "bid too low");
+        require(discount <= (contribution * memberCount) / 2, "bid too high");
+        highestBid[r] = Bid(msg.sender, discount);
+        emit BidPlaced(r, msg.sender, discount);
+    }
 
-        settledRounds = r;
+    // ---- closing rounds ----
+
+    function checkUpkeep(bytes calldata) external view returns (bool upkeepNeeded, bytes memory performData) {
+        upkeepNeeded = _roundIsDue();
+        performData = "";
+    }
+
+    /// @notice Chainlink Automation calls this when `checkUpkeep` says a round is due.
+    function performUpkeep(bytes calldata) external nonReentrant {
+        _settle();
+    }
+
+    /// @notice The same, for any person: after a round and its grace period, anyone can close it.
+    function settleRound() external nonReentrant {
+        _settle();
+    }
+
+    function _roundIsDue() private view returns (bool) {
+        uint256 r = settledRounds + 1;
+        return startTime != 0 && r <= memberCount && block.timestamp >= deadline(r) + gracePeriod;
+    }
+
+    function _settle() private {
+        require(_roundIsDue(), "round open");
+        uint256 r = ++settledRounds;
         uint256 expected = contribution * memberCount;
-        uint256 uncovered; // misses that collateral could not cover
+        uint256 uncovered = _coverMisses(r);
+        address recipient = orderMode == OrderMode.Auction ? _pickAuctionWinner(r) : recipientAt[r];
 
-        for (uint256 i = 0; i < members.length; i++) {
+        RoundResult memory result;
+        result.recipient = recipient;
+        uint256 collected = expected - uncovered;
+
+        if (memberInfo[recipient].defaults > 0) {
+            result.forfeited = true;
+            reserve += collected; // stays in the vault
+        } else {
+            uint256 fromReserve = reserve < uncovered ? reserve : uncovered;
+            reserve -= fromReserve;
+            uint256 pot = collected + fromReserve;
+            if (orderMode == OrderMode.Auction && highestBid[r].bidder == recipient) {
+                result.discount = _shareDiscount(recipient, highestBid[r].discount, pot);
+            }
+            result.paidOut = pot - result.discount;
+        }
+        result.shortfall = result.forfeited ? expected : expected - result.paidOut - result.discount;
+
+        roundResult[r] = result;
+        emit PaidOut(r, recipient, result.paidOut, result.shortfall, result.forfeited, result.discount);
+
+        if (r == memberCount) {
+            _fixReserveShare();
+            emit CircleCompleted();
+        } else {
+            emit RoundAdvanced(r + 1);
+        }
+        if (result.paidOut > 0) token.safeTransfer(recipient, result.paidOut);
+    }
+
+    /// @return uncovered the part of the missed payments that collateral could not cover
+    function _coverMisses(uint256 r) private returns (uint256 uncovered) {
+        uint256 count = members.length;
+        for (uint256 i = 0; i < count; i++) {
             address a = members[i];
             if (paid[r][a]) continue;
             Member storage m = memberInfo[a];
@@ -182,61 +356,89 @@ contract OrbitCircle is ReentrancyGuard {
             m.defaults += 1;
             uncovered += contribution - covered;
             emit Defaulted(r, a, covered, contribution - covered);
-            if (address(registry) != address(0)) registry.recordMissed(a);
+            if (address(registry) != address(0)) registry.recordMissed(a, uint8(r));
         }
-
-        address recipient = members[r - 1];
-        uint256 collected = expected - uncovered;
-        uint256 paidOut;
-        bool forfeited = memberInfo[recipient].defaults > 0;
-
-        if (forfeited) {
-            reserve += collected; // stays in the vault
-        } else {
-            uint256 fromReserve = reserve < uncovered ? reserve : uncovered;
-            reserve -= fromReserve;
-            paidOut = collected + fromReserve;
-        }
-
-        roundResult[r] =
-            RoundResult({recipient: recipient, paidOut: paidOut, shortfall: expected - paidOut, forfeited: forfeited});
-        emit RoundSettled(r, recipient, paidOut, expected - paidOut, forfeited);
-
-        if (r == memberCount) _fixReserveShare();
-        if (paidOut > 0) token.safeTransfer(recipient, paidOut);
     }
 
-    /// @notice After the final round: take back leftover collateral, plus a share of the reserve
-    /// if you never missed a payment.
-    function withdraw() external nonReentrant {
+    /// @dev The highest bidder if still in good standing, else the first member still waiting.
+    function _pickAuctionWinner(uint256 r) private returns (address winner) {
+        winner = highestBid[r].bidder;
+        if (winner == address(0) || memberInfo[winner].defaults > 0) {
+            uint256 count = members.length;
+            for (uint256 i = 0; i < count; i++) {
+                if (memberInfo[members[i]].position == 0) {
+                    winner = members[i];
+                    break;
+                }
+            }
+        }
+        memberInfo[winner].position = uint8(r);
+        recipientAt[r] = winner;
+    }
+
+    /// @return shared how much of the bid was credited to other members
+    function _shareDiscount(address winner, uint256 discount, uint256 pot) private returns (uint256 shared) {
+        if (discount > pot) discount = pot;
+        uint256 count = members.length;
+        uint256 eligible;
+        for (uint256 i = 0; i < count; i++) {
+            if (members[i] != winner && memberInfo[members[i]].defaults == 0) eligible++;
+        }
+        if (eligible == 0) return 0;
+        uint256 each = discount / eligible;
+        for (uint256 i = 0; i < count; i++) {
+            if (members[i] != winner && memberInfo[members[i]].defaults == 0) memberInfo[members[i]].earnings += each;
+        }
+        return each * eligible;
+    }
+
+    // ---- leaving ----
+
+    /// @notice After the final round: take back leftover collateral, auction earnings, and a share
+    /// of the reserve if you never missed. Also writes your "circle completed" record.
+    function claimCollateral() external nonReentrant {
         require(settledRounds == memberCount, "not finished");
         Member storage m = memberInfo[msg.sender];
-        require(m.position != 0 && !m.withdrawn, "nothing");
+        require(m.seat != 0 && !m.claimed, "nothing");
 
-        uint256 share = m.defaults == 0 ? reserveShare : 0;
-        uint256 amount = m.collateral + share;
-        require(amount > 0, "nothing");
-        emit Withdrawn(msg.sender, m.collateral, share);
-        m.withdrawn = true;
+        uint256 bonus = m.earnings + (m.defaults == 0 ? reserveShare : 0);
+        uint256 amount = m.collateral + bonus;
+        emit Claimed(msg.sender, m.collateral, bonus);
+        m.claimed = true;
         m.collateral = 0;
-        token.safeTransfer(msg.sender, amount);
+        m.earnings = 0;
+        if (address(registry) != address(0)) registry.recordCompleted(msg.sender);
+        if (amount > 0) token.safeTransfer(msg.sender, amount);
     }
 
-    /// @notice If the circle never filled within JOIN_WINDOW, members take their collateral back.
+    /// @notice If the circle never started within JOIN_WINDOW, members take their collateral back.
     function refundUnstarted() external nonReentrant {
         require(startTime == 0, "started");
         require(block.timestamp > createdAt + JOIN_WINDOW, "window open");
         Member storage m = memberInfo[msg.sender];
         uint256 amount = m.collateral;
-        require(m.position != 0 && amount > 0, "nothing");
+        require(m.seat != 0 && amount > 0, "nothing");
         m.collateral = 0;
-        emit Withdrawn(msg.sender, amount, 0);
+        emit Claimed(msg.sender, amount, 0);
         token.safeTransfer(msg.sender, amount);
     }
 
+    // ---- internal ----
+
+    function _start() private {
+        startTime = block.timestamp;
+        emit Started(startTime);
+    }
+
+    function _requestDraw() private {
+        lastDrawRequest = block.timestamp;
+        randomizer.requestDraw();
+    }
+
     function _fixReserveShare() private {
+        uint256 count = members.length;
         uint256 eligible;
-        for (uint256 i = 0; i < members.length; i++) {
+        for (uint256 i = 0; i < count; i++) {
             if (memberInfo[members[i]].defaults == 0) eligible++;
         }
         if (eligible > 0) reserveShare = reserve / eligible;

@@ -20,7 +20,7 @@ d = sys.argv[1]
 t = open(d + "/target/inputs.txt").read()
 one = lambda k: re.search(rf"^\s*{k} (\d+)", t, re.M).group(1)
 path = re.findall(r"^\s*path (\d+)", t, re.M)
-assert len(path) == 16
+assert len(path) == 12
 open(d + "/Prover.toml", "w").write(
     f'salt = "12345"\non_time = "{one("on_time")}"\nmissed = "0"\nindex = "{one("index")}"\n'
     f'path = [{", ".join(chr(34) + p + chr(34) for p in path)}]\n'

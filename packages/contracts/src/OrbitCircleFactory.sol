@@ -1,35 +1,36 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {OrbitCircle} from "./OrbitCircle.sol";
+import {OrbitCircle, CircleParams, OrderMode} from "./OrbitCircle.sol";
 import {RecordRegistry} from "./RecordRegistry.sol";
+import {OrderRandomizer} from "./OrderRandomizer.sol";
+import {IEAS, ISchemaRegistry, IVRFCoordinator} from "./interfaces/External.sol";
 
-/// @notice Deploys circles and lists them so the app can find them. TESTNET DRAFT.
+/// @notice Deploys circles and lists them so the app can find them (the brief's "CircleFactory").
+/// TESTNET DRAFT.
 contract OrbitCircleFactory {
-    RecordRegistry public immutable registry = new RecordRegistry();
+    RecordRegistry public immutable registry;
+    OrderRandomizer public immutable randomizer; // zero where Chainlink VRF is not configured
     address[] public circles;
 
-    event CircleCreated(
-        address indexed circle,
-        address indexed creator,
-        address token,
-        uint256 contribution,
-        uint256 memberCount,
-        uint256 collateralBps,
-        uint256 roundDuration
-    );
+    event CircleCreated(address indexed circle, address indexed creator, CircleParams params);
 
-    function createCircle(
-        address token,
-        uint256 contribution,
-        uint256 memberCount,
-        uint256 collateralBps,
-        uint256 roundDuration
-    ) external returns (address circle) {
-        circle = address(new OrbitCircle(token, contribution, memberCount, collateralBps, roundDuration, registry));
-        registry.addCircle(circle);
+    /// @param eas zero to run without attestations (local chains)
+    /// @param vrfCoordinator zero to run without random order
+    constructor(IEAS eas, ISchemaRegistry schemas, IVRFCoordinator vrfCoordinator, bytes32 vrfKeyHash) {
+        registry = new RecordRegistry(eas, schemas);
+        randomizer = address(vrfCoordinator) == address(0)
+            ? OrderRandomizer(address(0))
+            : new OrderRandomizer(vrfCoordinator, vrfKeyHash);
+    }
+
+    function createCircle(CircleParams calldata params) external returns (address circle) {
+        OrbitCircle c = new OrbitCircle(params, registry, randomizer);
+        circle = address(c);
         circles.push(circle);
-        emit CircleCreated(circle, msg.sender, token, contribution, memberCount, collateralBps, roundDuration);
+        emit CircleCreated(circle, msg.sender, params);
+        registry.addCircle(circle);
+        if (params.orderMode == OrderMode.Random) randomizer.addCircle(circle);
     }
 
     function circlesLength() external view returns (uint256) {

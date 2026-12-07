@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {PoseidonT3} from "poseidon-solidity/PoseidonT3.sol";
 import {PoseidonT4} from "poseidon-solidity/PoseidonT4.sol";
+import {IEAS, ISchemaRegistry} from "./interfaces/External.sol";
 
 /// @title RecordRegistry
 /// @notice Payment records of all circles, kept in a Merkle tree so a member can prove
@@ -15,9 +16,17 @@ import {PoseidonT4} from "poseidon-solidity/PoseidonT4.sol";
 /// - A miss empties the leaf at once and cancels every older root, so a clean record
 ///   cannot be reused afterwards.
 ///
+/// Every payment is also written to the Ethereum Attestation Service, attested by this contract,
+/// with the schema below. Readers must check the attester: anyone can use a public schema.
+///
 /// Only circles made by the factory can change counts. UNAUDITED TESTNET DRAFT.
 contract RecordRegistry {
-    uint256 public constant DEPTH = 16; // must match circuits/src/main.nr
+    uint256 public constant DEPTH = 12; // 4096 members; must match circuits/src/main.nr
+    string public constant SCHEMA = "address member,address circle,uint8 round,uint8 status";
+    uint8 public constant ON_TIME = 1;
+    uint8 public constant LATE = 2;
+    uint8 public constant MISSED = 3;
+    uint8 public constant COMPLETED = 4;
     uint256 private constant FIELD = 21888242871839275222246405745257275088548364400416034343698204186575808495617;
 
     struct Member {
@@ -25,9 +34,13 @@ contract RecordRegistry {
         uint256 index; // leaf position
         uint32 onTime;
         uint32 missed;
+        uint32 late;
+        uint32 completed;
     }
 
     address public immutable factory;
+    IEAS public immutable eas; // zero = no attestations
+    bytes32 public immutable schemaUid;
     mapping(address => bool) public isCircle;
     mapping(address => Member) public members;
     uint256 public leafCount;
@@ -45,8 +58,14 @@ contract RecordRegistry {
     event Registered(address indexed member, uint256 index);
     event RootChanged(uint256 root, uint256 number);
 
-    constructor() {
+    constructor(IEAS eas_, ISchemaRegistry schemas) {
         factory = msg.sender;
+        eas = eas_;
+        schemaUid = keccak256(abi.encodePacked(SCHEMA, address(0), false));
+        if (address(eas_) != address(0)) {
+            // Fails only if the same schema is already registered, which is fine.
+            try schemas.register(SCHEMA, address(0), false) {} catch {}
+        }
         uint256 value = 0;
         for (uint256 i = 0; i < DEPTH; i++) {
             emptyAt[i] = value;
@@ -78,13 +97,19 @@ contract RecordRegistry {
         _write(msg.sender);
     }
 
-    function recordPaid(address member) external onlyCircle {
+    /// @notice A late payment is recorded but does not count as on time (or as a miss).
+    function recordPayment(address member, uint8 round, bool isLate) external onlyCircle {
         Member storage m = members[member];
-        m.onTime += 1;
-        if (m.id != 0) _write(member);
+        if (isLate) {
+            m.late += 1;
+        } else {
+            m.onTime += 1;
+            if (m.id != 0) _write(member);
+        }
+        _attest(member, round, isLate ? LATE : ON_TIME);
     }
 
-    function recordMissed(address member) external onlyCircle {
+    function recordMissed(address member, uint8 round) external onlyCircle {
         Member storage m = members[member];
         m.missed += 1;
         // Only a clean leaf already in the tree needs revoking.
@@ -92,6 +117,31 @@ contract RecordRegistry {
             _write(member);
             oldestValidRoot = rootNumber;
         }
+        _attest(member, round, MISSED);
+    }
+
+    function recordCompleted(address member) external onlyCircle {
+        members[member].completed += 1;
+        _attest(member, 0, COMPLETED);
+    }
+
+    // Not wrapped in try/catch on purpose: gas estimation would then settle on an amount that
+    // silently skips the record.
+    function _attest(address member, uint8 round, uint8 status) private {
+        if (address(eas) == address(0)) return;
+        eas.attest(
+            IEAS.AttestationRequest({
+                schema: schemaUid,
+                data: IEAS.AttestationRequestData({
+                    recipient: member,
+                    expirationTime: 0,
+                    revocable: false,
+                    refUID: bytes32(0),
+                    data: abi.encode(member, msg.sender, round, status),
+                    value: 0
+                })
+            })
+        );
     }
 
     /// @notice A proof is only worth anything against a root for which this is true.

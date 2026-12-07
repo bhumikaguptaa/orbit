@@ -8,6 +8,7 @@ import {RecordRegistry} from "../src/RecordRegistry.sol";
 import {HonkVerifier} from "../src/ProofVerifier.sol";
 import {PoseidonT2} from "poseidon-solidity/PoseidonT2.sol";
 import {MockUSDC} from "./mocks/MockUSDC.sol";
+import {params, plainFactory} from "./mocks/Helpers.sol";
 
 /// The proof in test/fixtures was made by scripts/make-proof-fixture.sh from the state built here.
 contract PrivateProofTest is Test {
@@ -23,9 +24,9 @@ contract PrivateProofTest is Test {
 
     function setUp() public {
         usdc = new MockUSDC();
-        factory = new OrbitCircleFactory();
+        factory = plainFactory();
         registry = factory.registry();
-        circle = OrbitCircle(factory.createCircle(address(usdc), 100e6, 4, 10_000, 1 hours));
+        circle = OrbitCircle(factory.createCircle(params(address(usdc), 100e6, 4, 10_000, 1 hours)));
         for (uint256 i = 0; i < 4; i++) {
             usdc.mint(users[i], 10_000e6);
             vm.startPrank(users[i]);
@@ -48,7 +49,7 @@ contract PrivateProofTest is Test {
     function _round(uint256 payers) internal {
         for (uint256 i = 0; i < payers; i++) {
             vm.prank(users[i]);
-            circle.pay();
+            circle.contribute();
         }
         vm.warp(circle.startTime() + (circle.settledRounds() + 1) * circle.roundDuration());
         circle.settleRound();
@@ -88,14 +89,14 @@ contract PrivateProofTest is Test {
     function test_aMissCancelsOlderProofs() public {
         uint256 oldRoot = registry.root();
         vm.prank(users[1]);
-        circle.pay();
+        circle.contribute();
         vm.warp(circle.startTime() + 3 * circle.roundDuration());
         circle.settleRound(); // alice missed round 3
         assertFalse(registry.isValidRoot(oldRoot));
         assertTrue(registry.isValidRoot(registry.root()));
         uint256 revokedRoot = registry.root();
         vm.prank(users[0]);
-        circle.pay(); // paying again cannot bring the clean record back
+        circle.contribute(); // paying again cannot bring the clean record back
         assertEq(registry.root(), revokedRoot);
         assertFalse(registry.isValidRoot(oldRoot));
     }
@@ -110,9 +111,9 @@ contract PrivateProofTest is Test {
 
     function test_onlyCirclesChangeCounts() public {
         vm.expectRevert("not a circle");
-        registry.recordPaid(users[0]);
+        registry.recordPayment(users[0], 1, false);
         vm.expectRevert("not a circle");
-        registry.recordMissed(users[0]);
+        registry.recordMissed(users[0], 1);
         vm.expectRevert("not factory");
         registry.addCircle(address(this));
     }
@@ -128,7 +129,7 @@ contract PrivateProofTest is Test {
 
     /// Worst case: a full circle where every member has a record in the tree and all miss at once.
     function test_settlingTwentyMissesFitsInOneTransaction() public {
-        OrbitCircle big = OrbitCircle(factory.createCircle(address(usdc), 100e6, 20, 10_000, 1 hours));
+        OrbitCircle big = OrbitCircle(factory.createCircle(params(address(usdc), 100e6, 20, 10_000, 1 hours)));
         for (uint256 i = 0; i < 20; i++) {
             address u = address(uint160(0x3000 + i));
             usdc.mint(u, 10_000e6);
@@ -148,12 +149,12 @@ contract PrivateProofTest is Test {
 
     /// Prints the circuit inputs for the fixture.
     function test_printProofInputs() public view {
-        (, uint256 index, uint32 onTime,) = registry.members(users[0]);
-        uint256[16] memory path = registry.pathFor(index);
+        (, uint256 index, uint32 onTime,,,) = registry.members(users[0]);
+        uint256[12] memory path = registry.pathFor(index);
         console.log("on_time", onTime);
         console.log("index", index);
         console.log("root", registry.root());
-        for (uint256 i = 0; i < 16; i++) {
+        for (uint256 i = 0; i < 12; i++) {
             console.log("path", path[i]);
         }
     }

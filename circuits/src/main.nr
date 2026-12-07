@@ -3,7 +3,7 @@
 use poseidon::poseidon::bn254;
 
 // Must match DEPTH in packages/contracts/src/RecordRegistry.sol.
-global DEPTH: u32 = 16;
+global DEPTH: u32 = 12;
 
 fn root_of(leaf: Field, index: Field, path: [Field; DEPTH]) -> Field {
     let bits: [bool; DEPTH] = index.to_le_bits();

@@ -2,6 +2,8 @@
 pragma solidity 0.8.28;
 
 import {RecordRegistry} from "../src/RecordRegistry.sol";
+import {OrderRandomizer} from "../src/OrderRandomizer.sol";
+import {params, plainFactory} from "./mocks/Helpers.sol";
 import {Test} from "forge-std/Test.sol";
 import {OrbitCircle} from "../src/OrbitCircle.sol";
 import {OrbitCircleFactory} from "../src/OrbitCircleFactory.sol";
@@ -18,6 +20,7 @@ contract OrbitCircleTest is Test {
     uint256 constant START = 100_000e6;
 
     RecordRegistry constant NONE = RecordRegistry(address(0));
+    OrderRandomizer constant NO_VRF = OrderRandomizer(address(0));
 
     function setUp() public {
         usdc = new MockUSDC();
@@ -32,7 +35,7 @@ contract OrbitCircleTest is Test {
     }
 
     function _make(uint256 bps) internal returns (OrbitCircle) {
-        return new OrbitCircle(address(usdc), C, N, bps, D, NONE);
+        return new OrbitCircle(params(address(usdc), C, N, bps, D), NONE, NO_VRF);
     }
 
     function _joinAll() internal {
@@ -46,7 +49,7 @@ contract OrbitCircleTest is Test {
         for (uint256 i = 0; i < N; i++) {
             if (i == skipIndex) continue;
             vm.prank(users[i]);
-            circle.pay();
+            circle.contribute();
         }
     }
 
@@ -74,7 +77,7 @@ contract OrbitCircleTest is Test {
     function test_positionIsJoinOrderAndCollateralLocked() public {
         vm.prank(users[0]);
         circle.join();
-        (uint8 pos,,,, uint256 col) = circle.memberInfo(users[0]);
+        (, uint8 pos,,,,, uint256 col,) = circle.memberInfo(users[0]);
         assertEq(pos, 1);
         assertEq(col, 900e6);
         assertEq(usdc.balanceOf(address(circle)), 900e6);
@@ -104,13 +107,13 @@ contract OrbitCircleTest is Test {
 
     function test_constructorRejectsBadParams() public {
         vm.expectRevert("members");
-        new OrbitCircle(address(usdc), C, 3, 10_000, D, NONE);
+        new OrbitCircle(params(address(usdc), C, 3, 10_000, D), NONE, NO_VRF);
         vm.expectRevert("members");
-        new OrbitCircle(address(usdc), C, 21, 10_000, D, NONE);
+        new OrbitCircle(params(address(usdc), C, 21, 10_000, D), NONE, NO_VRF);
         vm.expectRevert(bytes("bps"));
-        new OrbitCircle(address(usdc), C, N, 10_001, D, NONE);
+        new OrbitCircle(params(address(usdc), C, N, 10_001, D), NONE, NO_VRF);
         vm.expectRevert("contribution");
-        new OrbitCircle(address(usdc), 0, N, 10_000, D, NONE);
+        new OrbitCircle(params(address(usdc), 0, N, 10_000, D), NONE, NO_VRF);
     }
 
     // ---- paying and settling ----
@@ -127,11 +130,11 @@ contract OrbitCircleTest is Test {
             assertEq(usdc.balanceOf(users[r - 1]) - before, C * N);
         }
         for (uint256 i = 0; i < N; i++) {
-            (uint32 onTime, uint32 defaults) = circle.record(users[i]);
+            (uint32 onTime,, uint32 defaults) = circle.record(users[i]);
             assertEq(onTime, N);
             assertEq(defaults, 0);
             vm.prank(users[i]);
-            circle.withdraw();
+            circle.claimCollateral();
         }
         assertEq(usdc.balanceOf(address(circle)), 0);
         // everyone paid 1000 and received 1000: net zero
@@ -141,17 +144,17 @@ contract OrbitCircleTest is Test {
     function test_cannotPayTwiceInARound() public {
         _joinAll();
         vm.prank(users[0]);
-        circle.pay();
+        circle.contribute();
         vm.prank(users[0]);
-        vm.expectRevert("already paid");
-        circle.pay();
+        vm.expectRevert("nothing due");
+        circle.contribute();
     }
 
     function test_nonMemberCannotPay() public {
         _joinAll();
         vm.prank(address(0xBEEF));
         vm.expectRevert("not member");
-        circle.pay();
+        circle.contribute();
     }
 
     function test_cannotSettleWhileRoundOpen() public {
@@ -164,8 +167,8 @@ contract OrbitCircleTest is Test {
         vm.prank(users[0]);
         circle.join();
         vm.prank(users[0]);
-        vm.expectRevert("not running");
-        circle.pay();
+        vm.expectRevert("nothing due");
+        circle.contribute();
     }
 
     // ---- defaults ----
@@ -176,7 +179,7 @@ contract OrbitCircleTest is Test {
         uint256 before = usdc.balanceOf(users[0]);
         circle.settleRound();
         assertEq(usdc.balanceOf(users[0]) - before, C * N); // recipient paid in full
-        (uint8 pos,, uint32 defaults,, uint256 col) = circle.memberInfo(users[1]);
+        (, uint8 pos,,, uint32 defaults,, uint256 col,) = circle.memberInfo(users[1]);
         assertEq(pos, 2);
         assertEq(defaults, 1);
         assertEq(col, 800e6 - C);
@@ -196,7 +199,7 @@ contract OrbitCircleTest is Test {
         for (uint256 i = 0; i < N; i++) {
             if (i == skip) continue;
             vm.prank(users[i]);
-            c.pay();
+            c.contribute();
         }
     }
 
@@ -207,10 +210,10 @@ contract OrbitCircleTest is Test {
         vm.warp(zero.startTime() + D);
 
         vm.expectEmit(true, true, false, true);
-        emit OrbitCircle.RoundSettled(1, users[0], 900e6, 100e6, false);
+        emit OrbitCircle.PaidOut(1, users[0], 900e6, 100e6, false, 0);
         zero.settleRound();
 
-        (address recipient, uint256 paidOut, uint256 shortfall, bool forfeited) = zero.roundResult(1);
+        (address recipient, uint256 paidOut, uint256 shortfall,, bool forfeited) = zero.roundResult(1);
         assertEq(recipient, users[0]);
         assertEq(paidOut, 900e6);
         assertEq(shortfall, 100e6);
@@ -225,7 +228,7 @@ contract OrbitCircleTest is Test {
         uint256 before = usdc.balanceOf(users[0]);
         circle.settleRound();
 
-        (, uint256 paidOut, uint256 shortfall, bool forfeited) = circle.roundResult(1);
+        (, uint256 paidOut, uint256 shortfall,, bool forfeited) = circle.roundResult(1);
         assertTrue(forfeited);
         assertEq(paidOut, 0);
         assertEq(shortfall, C * N);
@@ -244,7 +247,7 @@ contract OrbitCircleTest is Test {
         _payExcept(zero, 2); // users[2] skips round 2, no collateral: 100 uncovered
         vm.warp(zero.startTime() + 2 * D);
         zero.settleRound();
-        (, uint256 paidOut, uint256 shortfall,) = zero.roundResult(2);
+        (, uint256 paidOut, uint256 shortfall,,) = zero.roundResult(2);
         assertEq(paidOut, C * N); // recipient made whole from the reserve
         assertEq(shortfall, 0);
         assertEq(zero.reserve(), 800e6);
@@ -262,7 +265,7 @@ contract OrbitCircleTest is Test {
             _payAll(N - 1);
             vm.warp(circle.startTime() + r * D);
             circle.settleRound();
-            (, uint256 paidOut, uint256 shortfall, bool forfeited) = circle.roundResult(r);
+            (, uint256 paidOut, uint256 shortfall,, bool forfeited) = circle.roundResult(r);
             if (r < N) {
                 // every honest recipient is paid in full
                 assertEq(paidOut, C * N, "honest recipient paid in full");
@@ -274,11 +277,10 @@ contract OrbitCircleTest is Test {
         }
 
         for (uint256 i = 0; i < N; i++) {
+            uint256 had = usdc.balanceOf(users[i]);
             vm.prank(users[i]);
-            if (i == N - 1) {
-                vm.expectRevert("nothing"); // attacker's collateral was fully used up
-            }
-            circle.withdraw();
+            circle.claimCollateral();
+            if (i == N - 1) assertEq(usdc.balanceOf(users[i]), had, "attacker's collateral was fully used up");
         }
 
         // honest members: paid 1000, received 1000, plus a share of the forfeited pot
@@ -288,7 +290,7 @@ contract OrbitCircleTest is Test {
         // attacker is strictly worse off, and the contract is empty
         assertLt(usdc.balanceOf(attacker), attackerStart);
         assertEq(usdc.balanceOf(address(circle)), 0);
-        (uint32 onTime, uint32 defaults) = circle.record(attacker);
+        (uint32 onTime,, uint32 defaults) = circle.record(attacker);
         assertEq(onTime, 0);
         assertEq(defaults, N);
     }
@@ -308,7 +310,7 @@ contract OrbitCircleTest is Test {
         for (uint256 i = 0; i < N; i++) {
             if (i == 4) continue;
             vm.prank(users[i]);
-            circle.withdraw();
+            circle.claimCollateral();
             assertGe(usdc.balanceOf(users[i]), honestStart[i], "honest member left short");
         }
         assertLt(usdc.balanceOf(attacker), honestStart[4]);
@@ -318,7 +320,7 @@ contract OrbitCircleTest is Test {
         _joinAll();
         vm.prank(users[0]);
         vm.expectRevert("not finished");
-        circle.withdraw();
+        circle.claimCollateral();
     }
 
     // ---- unfilled circle ----
@@ -337,8 +339,8 @@ contract OrbitCircleTest is Test {
 
     // ---- factory ----
     function test_factoryCreatesAndLists() public {
-        OrbitCircleFactory f = new OrbitCircleFactory();
-        address c = f.createCircle(address(usdc), C, N, 10_000, D);
+        OrbitCircleFactory f = plainFactory();
+        address c = f.createCircle(params(address(usdc), C, N, 10_000, D));
         assertEq(f.circlesLength(), 1);
         assertEq(f.circles(0), c);
         assertEq(OrbitCircle(c).contribution(), C);

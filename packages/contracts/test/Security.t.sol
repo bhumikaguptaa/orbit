@@ -2,6 +2,8 @@
 pragma solidity 0.8.28;
 
 import {RecordRegistry} from "../src/RecordRegistry.sol";
+import {OrderRandomizer} from "../src/OrderRandomizer.sol";
+import {params} from "./mocks/Helpers.sol";
 import {Test} from "forge-std/Test.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {OrbitCircle} from "../src/OrbitCircle.sol";
@@ -17,7 +19,9 @@ contract SecurityTest is Test {
 
     function setUp() public {
         token = new ReentrantToken();
-        circle = new OrbitCircle(address(token), C, 4, 10_000, 1 hours, RecordRegistry(address(0)));
+        circle = new OrbitCircle(
+            params(address(token), C, 4, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+        );
         for (uint256 i = 0; i < 4; i++) {
             token.mint(users[i], 10_000e6);
             vm.startPrank(users[i]);
@@ -32,16 +36,16 @@ contract SecurityTest is Test {
     }
 
     function test_reentryDuringPayIsBlocked() public {
-        token.arm(address(circle), abi.encodeCall(OrbitCircle.pay, ()));
+        token.arm(address(circle), abi.encodeCall(OrbitCircle.contribute, ()));
         vm.prank(users[0]);
-        circle.pay();
+        circle.contribute();
         _blocked();
     }
 
     function test_reentryDuringPayoutIsBlocked() public {
         for (uint256 i = 0; i < 4; i++) {
             vm.prank(users[i]);
-            circle.pay();
+            circle.contribute();
         }
         vm.warp(circle.startTime() + 1 hours);
         uint256 before = token.balanceOf(users[0]);
@@ -59,22 +63,22 @@ contract SecurityTest is Test {
         }
         vm.prank(address(0xBAD));
         vm.expectRevert("nothing");
-        circle.withdraw();
+        circle.claimCollateral();
     }
 
     function test_cannotWithdrawTwice() public {
         for (uint256 r = 1; r <= 4; r++) {
             for (uint256 i = 0; i < 4; i++) {
                 vm.prank(users[i]);
-                circle.pay();
+                circle.contribute();
             }
             vm.warp(circle.startTime() + r * 1 hours);
             circle.settleRound();
         }
         vm.startPrank(users[0]);
-        circle.withdraw();
+        circle.claimCollateral();
         vm.expectRevert("nothing");
-        circle.withdraw();
+        circle.claimCollateral();
         vm.stopPrank();
     }
 }
@@ -87,7 +91,9 @@ contract JoinWindowTest is Test {
 
     function setUp() public {
         usdc = new MockUSDC();
-        circle = new OrbitCircle(address(usdc), 100e6, 4, 10_000, 1 hours, RecordRegistry(address(0)));
+        circle = new OrbitCircle(
+            params(address(usdc), 100e6, 4, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+        );
         for (uint256 i = 0; i < 4; i++) {
             usdc.mint(users[i], 1_000e6);
             vm.prank(users[i]);
@@ -131,7 +137,7 @@ contract Handler is Test {
 
     function pay(uint256 who) external {
         vm.prank(users[who % users.length]);
-        try circle.pay() {} catch {}
+        try circle.contribute() {} catch {}
     }
 
     function closeRound(uint256 wait) external {
@@ -141,7 +147,7 @@ contract Handler is Test {
 
     function withdraw(uint256 who) external {
         vm.prank(users[who % users.length]);
-        try circle.withdraw() {} catch {}
+        try circle.claimCollateral() {} catch {}
     }
 }
 
@@ -154,7 +160,9 @@ contract SolvencyInvariantTest is Test {
 
     function setUp() public {
         usdc = new MockUSDC();
-        circle = new OrbitCircle(address(usdc), C, 5, 10_000, 1 hours, RecordRegistry(address(0)));
+        circle = new OrbitCircle(
+            params(address(usdc), C, 5, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+        );
         for (uint256 i = 0; i < 5; i++) {
             address u = address(uint160(0x2000 + i));
             users.push(u);
@@ -172,7 +180,7 @@ contract SolvencyInvariantTest is Test {
     function invariant_vaultCoversDepositsAndReserve() public view {
         uint256 owed;
         for (uint256 i = 0; i < users.length; i++) {
-            (,,,, uint256 collateral) = circle.memberInfo(users[i]);
+            (,,,,,, uint256 collateral,) = circle.memberInfo(users[i]);
             owed += collateral;
         }
         if (circle.settledRounds() < 5) owed += circle.reserve();
