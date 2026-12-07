@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { erc20Abi, formatEther } from "viem";
-import { useBalance, useConnection, useReadContract } from "wagmi";
+import { useBalance, useAccount, useReadContract } from "wagmi";
 import { USDC_ADDRESS } from "@/lib/contracts";
 import { TEST_WALLET_ID } from "@/lib/testWallet";
 import { formatUsd } from "@/lib/money";
@@ -9,7 +9,7 @@ import { useMounted } from "@/lib/useMounted";
 
 /** Shown only for the test wallet: its address, balances, and where to get free test funds. */
 export default function FundCard() {
-  const { address, connector } = useConnection();
+  const { address, connector } = useAccount();
   const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const eth = useBalance({ address, query: { refetchInterval: 8000 } });

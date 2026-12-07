@@ -13,7 +13,7 @@ export default function SignUp() {
         <h1>Save together. Build credit.</h1>
         <p>Your savings circle, with the pot held by code instead of a person.</p>
         <SignIn />
-        <p className="note">No seed phrase. No password.</p>
+        <p className="note">Test money only, on the Base Sepolia network.</p>
       </div>
       <div className="card">
         <h2>How it works</h2>

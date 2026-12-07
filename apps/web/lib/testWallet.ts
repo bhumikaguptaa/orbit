@@ -4,7 +4,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 
 // A throwaway wallet for testing on Base Sepolia only. Its key lives in this browser's localStorage,
-// so it must never hold anything of value. Used when the Coinbase Smart Wallet is not working.
+// so it must never hold anything of value. For trying Orbit without installing a wallet.
 const KEY = "orbit-test-wallet-key";
 const rpc = process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || undefined;
 

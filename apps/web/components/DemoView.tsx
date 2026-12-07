@@ -3,7 +3,7 @@ import { EXTERNAL, deployment, orbitCircleFactoryAbi } from "@orbit/shared";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { erc20Abi, formatEther } from "viem";
-import { useBalance, useConnection, usePublicClient, useReadContract } from "wagmi";
+import { useBalance, useAccount, usePublicClient, useReadContract } from "wagmi";
 import { EXPLORER, FACTORY_ADDRESS, USDC_ADDRESS, VERIFIER_ADDRESS } from "@/lib/contracts";
 import evidence from "@/lib/evidence.json";
 import { shortAddress } from "@/lib/feed";
@@ -37,13 +37,13 @@ const LIMITS = [
   "A private proof does not show that the sender owns it. A request code only stops it being reused elsewhere.",
   "With few users, a private proof hides you among very few wallets.",
   "Any member's missed payment makes earlier proofs out of date.",
-  "The demo signs in with a browser test wallet. Coinbase passkey sign-in did not work on this test network.",
+  "The test wallet keeps its key in this browser. It is for test money only.",
 ];
 
 export default function DemoView() {
   const client = usePublicClient();
   const mounted = useMounted();
-  const { address } = useConnection();
+  const { address } = useAccount();
   const eth = useBalance({ address, query: { enabled: !!address } });
   const usdc = useReadContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address } });
   const circles = useQuery({

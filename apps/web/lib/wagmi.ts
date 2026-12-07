@@ -1,17 +1,29 @@
 import { createPublicClient } from "viem";
 import { createConfig, http, cookieStorage, createStorage } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
-import { coinbaseWallet } from "wagmi/connectors";
+import { connectorsForWallets } from "@rainbow-me/rainbowkit";
+import { injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { testWallet } from "./testWallet";
+
+// Phone wallets connect through WalletConnect, which needs a free project id from https://cloud.reown.com.
+// Without one, only wallets installed in the browser are offered.
+const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+
+const rainbowConnectors = connectorsForWallets(
+  [
+    {
+      groupName: "Wallets",
+      wallets: projectId ? [injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet] : [injectedWallet],
+    },
+  ],
+  { appName: "Orbit", projectId: projectId || "unused" },
+);
 
 // Testnet only: Base Sepolia (84532). No mainnet chain is configured on purpose.
 export const config = createConfig({
   chains: [baseSepolia],
   connectors: [
-    coinbaseWallet({
-      appName: "Orbit",
-      preference: { options: "smartWalletOnly" }, // passkey (Face ID / fingerprint), no seed phrase
-    }),
+    ...rainbowConnectors,
     testWallet(), // testnet-only fallback, see lib/testWallet.ts
   ],
   transports: {

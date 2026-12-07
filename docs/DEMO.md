@@ -36,7 +36,7 @@ cd apps/web
 ## Say these honestly
 - It is an unaudited testnet draft with test money.
 - The private proof hides which wallet is yours; it does not prove the sender owns it.
-- Passkey sign-in did not work on this test network, so the demo uses a test wallet.
+- The demo uses a test wallet so nothing needs installing. People can also connect their own wallet.
 - Middle positions, not late ones, now post the smallest deposit.
 
 ## Likely questions

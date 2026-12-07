@@ -1,3 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+overrides:
+  # RainbowKit pulls this in through Base Account, which Orbit does not use.
+  # Newer versions import optional @x402 packages and break `next build`.
+  "@coinbase/cdp-sdk": "1.52.0"

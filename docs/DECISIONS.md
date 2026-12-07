@@ -124,3 +124,11 @@ Base Sepolia, deploy transaction `0x6a55a0be9b7a49ca885e1309eacdf99accca46007d1d
 - Libraries: ZKTranscriptLib `0x12831E9C9F60E9EEcC140D089548E94E97a34341`, RelationsLib `0x18968Ef4c8341359C4aA66EF55938e10bDFe289C`
 
 Earlier factories are retired. The subscription ID in `deployment.json` is read from the chain; the one forge prints comes from its simulation and differs.
+
+## D-020: RainbowKit replaces Coinbase Smart Wallet (2026-12-07, owner asked)
+- Replaces the connector choice in D-007 and closes the gap in D-011: Coinbase wallet does not support Base Sepolia.
+- `@rainbow-me/rainbowkit` 2 handles wallet choice. It supports only `wagmi` 2, so `wagmi` moved from 3 back to 2. `@coinbase/wallet-sdk` is no longer a direct dependency.
+- Browser wallets work with no setup. Phone wallets need `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`.
+- Every write switches to Base Sepolia first and is pinned to chain 84532.
+- The test wallet stays for demos and the browser test.
+- Passkey (Face ID) sign-in is dropped. People need their own wallet or the test wallet.

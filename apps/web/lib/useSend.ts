@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { type Abi, parseEventLogs } from "viem";
-import { usePublicClient, useWriteContract } from "wagmi";
+import { useAccount, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
+import { baseSepolia } from "wagmi/chains";
 
 export type Receipt = { fn: string; contract: string; block: bigint; gasUsed: bigint; fee: bigint; events: string[] };
 export type SendState = {
@@ -21,14 +22,18 @@ function friendly(e: unknown) {
 
 /** Sends a contract write, waits for it to confirm, and reports a plain-language state. */
 export function useSend() {
-  const { mutateAsync } = useWriteContract();
+  const { writeContractAsync } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
+  const { chainId } = useAccount();
   const client = usePublicClient();
   const [state, setState] = useState<SendState>({ status: "idle" });
 
-  async function send(params: Parameters<typeof mutateAsync>[0]): Promise<`0x${string}` | undefined> {
+  async function send(params: Parameters<typeof writeContractAsync>[0]): Promise<`0x${string}` | undefined> {
     try {
       setState({ status: "wallet" });
-      const hash = await mutateAsync(params);
+      // A browser wallet can be on any network. Never send from the wrong one.
+      if (chainId !== baseSepolia.id) await switchChainAsync({ chainId: baseSepolia.id });
+      const hash = await writeContractAsync({ ...params, chainId: baseSepolia.id } as typeof params);
       setState({ status: "confirming", hash });
       const receipt = await client?.waitForTransactionReceipt({ hash });
       if (receipt && receipt.status !== "success") throw new Error("reverted with the following reason: transaction failed");

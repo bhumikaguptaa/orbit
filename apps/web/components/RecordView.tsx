@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useConnection, usePublicClient } from "wagmi";
+import { useAccount, usePublicClient } from "wagmi";
 import RequireWallet from "@/components/RequireWallet";
 import { badgesFor, historyOf, loadEvents, loadRecord, type RecordRow } from "@/lib/chain";
 import { EAS_EXPLORER, FACTORY_ADDRESS } from "@/lib/contracts";
@@ -17,7 +17,7 @@ export default function RecordView() {
 }
 
 function History({ row }: { row: RecordRow }) {
-  const { address } = useConnection();
+  const { address } = useAccount();
   const history = useQuery({
     queryKey: ["history", row.circle, address],
     queryFn: async () => historyOf(await loadEvents(historyClient, row.circle, row.createdAt), address!),
@@ -40,7 +40,7 @@ function History({ row }: { row: RecordRow }) {
 }
 
 function Inner() {
-  const { address } = useConnection();
+  const { address } = useAccount();
   const client = usePublicClient();
   const rec = useQuery({
     queryKey: ["record", address],

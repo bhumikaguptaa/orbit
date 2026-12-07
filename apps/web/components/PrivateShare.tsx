@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type Address, toHex } from "viem";
-import { useConnection, usePublicClient, useReadContract } from "wagmi";
+import { useAccount, usePublicClient, useReadContract } from "wagmi";
 import TxNote from "@/components/TxNote";
 import { FACTORY_ADDRESS } from "@/lib/contracts";
 import { encodeProof, idFor, leafFor, randomSalt, rootOf } from "@/lib/privateProof";
@@ -23,7 +23,7 @@ const STAGES = ["Reading your record", "Building the proof (about 10 to 60 secon
 const word = (v: bigint) => toHex(v, { size: 32 });
 
 export default function PrivateShare({ verifier }: { verifier: Address }) {
-  const { address } = useConnection();
+  const { address } = useAccount();
   const client = usePublicClient();
   const params = useSearchParams();
   const { state, send, busy } = useSend();

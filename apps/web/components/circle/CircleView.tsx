@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { erc20Abi, type Address } from "viem";
-import { useConnection, usePublicClient } from "wagmi";
+import { useAccount, usePublicClient } from "wagmi";
 import RequireWallet from "@/components/RequireWallet";
 import Countdown from "@/components/Countdown";
 import TxTracker, { type Tracker } from "@/components/TxTracker";
@@ -59,7 +59,7 @@ export default function CircleView({ address }: { address: Address }) {
 }
 
 function Inner({ address }: { address: Address }) {
-  const { address: account } = useConnection();
+  const { address: account } = useAccount();
   const client = usePublicClient();
   const qc = useQueryClient();
   const localNow = useNow();

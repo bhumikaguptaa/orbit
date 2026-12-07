@@ -15,4 +15,4 @@
 - [ ] Independent review of the contracts
 
 ## Not planned for this capstone
-Gas sponsorship, working passkey sign-in on testnet, late fee, vouching, reputation discounts.
+Gas sponsorship, late fee, vouching, reputation discounts.
