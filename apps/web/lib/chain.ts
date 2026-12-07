@@ -102,21 +102,33 @@ export async function loadCircle(client: PublicClient, address: Address, account
   };
 }
 
-/** Best-effort activity feed. Public RPCs limit log ranges, so fall back to the most recent blocks. */
-export async function loadEvents(client: PublicClient, address: Address, createdAt: number): Promise<RawEvent[]> {
+const SPAN = 50_000n; // blocks per history request
+const MAX_SPANS = 40n; // about 45 days
+
+/** Best-effort activity feed from the circle's creation, read in chunks. `client` must allow SPAN-sized log requests. */
+export async function loadEvents(client: Pick<PublicClient, "getBlockNumber" | "getContractEvents">, address: Address, createdAt: number): Promise<RawEvent[]> {
   const latest = await client.getBlockNumber();
   const ageSeconds = Math.max(0, Math.floor(Date.now() / 1000) - createdAt);
-  const guess = latest - BigInt(Math.ceil(ageSeconds / 2) + 600); // Base: about 2s per block, plus margin
-  const attempts = [guess < 0n ? 0n : guess, latest > 9000n ? latest - 9000n : 0n];
-  for (const fromBlock of attempts) {
+  let first = latest - BigInt(Math.ceil(ageSeconds / 2) + 600); // Base: about 2s per block, plus margin
+  if (first < latest - SPAN * MAX_SPANS) first = latest - SPAN * MAX_SPANS;
+  if (first < 0n) first = 0n;
+
+  const read = (fromBlock: bigint, toBlock: bigint) =>
+    client.getContractEvents({ address, abi: orbitCircleAbi, fromBlock, toBlock });
+  try {
+    const chunks = [];
+    for (let from = first; from <= latest; from += SPAN) {
+      chunks.push(read(from, from + SPAN - 1n < latest ? from + SPAN - 1n : latest));
+    }
+    return (await Promise.all(chunks)).flat() as unknown as RawEvent[];
+  } catch {
+    // A server with a tighter limit: show at least the last few minutes.
     try {
-      const logs = await client.getContractEvents({ address, abi: orbitCircleAbi, fromBlock, toBlock: latest });
-      return logs as unknown as RawEvent[];
+      return (await read(latest > 199n ? latest - 199n : 0n, latest)) as unknown as RawEvent[];
     } catch {
-      // try the smaller window
+      return [];
     }
   }
-  return [];
 }
 
 export type RecordRow = { circle: Address; position: number; onTime: number; defaults: number };

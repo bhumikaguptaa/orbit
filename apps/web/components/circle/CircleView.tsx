@@ -10,6 +10,7 @@ import TxTracker, { type Tracker } from "@/components/TxTracker";
 import OrbitRing from "@/components/circle/OrbitRing";
 import { orbitCircleAbi } from "@/lib/abi/OrbitCircle";
 import { loadCircle, loadEvents } from "@/lib/chain";
+import { historyClient } from "@/lib/wagmi";
 import { EXPLORER } from "@/lib/contracts";
 import { describeRound, shortAddress, toFeed, who } from "@/lib/feed";
 import { formatUsd } from "@/lib/money";
@@ -66,7 +67,7 @@ function Inner({ address }: { address: Address }) {
 
   const events = useQuery({
     queryKey: ["events", address],
-    queryFn: () => loadEvents(client!, address, c!.createdAt),
+    queryFn: () => loadEvents(historyClient, address, c!.createdAt),
     enabled: !!client && !!c,
     refetchInterval: 8000,
   });

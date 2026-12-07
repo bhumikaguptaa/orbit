@@ -1,3 +1,4 @@
+import { createPublicClient } from "viem";
 import { createConfig, http, cookieStorage, createStorage } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
 import { coinbaseWallet } from "wagmi/connectors";
@@ -18,4 +19,11 @@ export const config = createConfig({
   },
   storage: createStorage({ storage: cookieStorage }),
   ssr: true,
+});
+
+// Event history only. The default Base Sepolia server returns at most 200 blocks (about 7 minutes)
+// per request; this free public one allows 50,000. A custom RPC URL, if set, is used instead.
+export const historyClient = createPublicClient({
+  chain: baseSepolia,
+  transport: http(process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || "https://base-sepolia-rpc.publicnode.com"),
 });
