@@ -41,7 +41,7 @@
 - [x] My Record, Share and Verify read real chain data
 - [x] Chain-time round clock, hydration fixes, centered layout
 - [x] Browser end-to-end test (`apps/web/scripts/e2e.sh`) passes locally
-- [ ] Add the e2e test to CI
+- [x] Add the e2e test to CI
 - [ ] Zero-knowledge proof (private version of Verify)
 
 ## Milestone 6: Demo, evidence, security
@@ -50,7 +50,10 @@
 - [x] Reentrancy and invariant tests; join-window bug fixed
 - [x] Factory redeployed with the fix and verified (D-014)
 - [ ] Rehearse the demo
-- [ ] Static analysis (Slither) and an outside review
+- [x] Static analysis (Slither), results in `docs/SECURITY.md`
+- [x] Browser end-to-end test runs in CI
+- [x] Hosted on Vercel, redeploys from `main`
+- [ ] Outside review
 
 ## Later (not started)
 - Random draw and auction orders, proof builder, transaction tracker

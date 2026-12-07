@@ -21,7 +21,7 @@ const deployer = createWalletClient({
 const mintAbi = [{ type: "function", name: "mint", inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [], stateMutability: "nonpayable" }] as const;
 const rpc = (method: string, params: unknown[]) => pub.request({ method, params } as never);
 
-const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const errors: string[] = [];
 
 async function person(name: string) {

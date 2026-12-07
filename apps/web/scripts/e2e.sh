@@ -1,5 +1,6 @@
 #!/bin/sh
 # Browser end-to-end test on a local chain: four people create, join, pay, miss, close, share and verify.
+# Set CHROME=/path/to/chrome when it is not in the default macOS location.
 # Needs: Foundry (anvil, cast), Google Chrome, and playwright-core installed somewhere:
 #   mkdir -p /tmp/pw && cd /tmp/pw && npm init -y && npm i playwright-core
 #   PW_DIR=/tmp/pw ./scripts/e2e.sh

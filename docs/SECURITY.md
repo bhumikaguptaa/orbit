@@ -26,8 +26,17 @@ Run `cd packages/contracts && forge test` and `forge coverage`. Current numbers 
 `join()` did not close when the 30-day refund window opened. A member could take their deposit back with `refundUnstarted()`, stay a member, and the circle could still fill and start. They could then collect a pot with nothing at stake. Reproduced with a test, fixed by closing joining at the same moment refunds open.
 Redeployed the same day with the fix: `0xb9FEe8bA5cdAa2eAc32A01c5b6E9e6172e35Ea45` (Sourcify exact match). The old factory `0x61eb7f6cE0d9C6b68c5aFc01B0396fF932B3eaDf` still has the bug; it had no circles when the bug was found. Do not use it.
 
+## Static analysis (Slither, 2026-12-07)
+102 detectors, 11 results, none treated as a vulnerability:
+- `timestamp` (5): round and join deadlines use block time on purpose; rounds are at least an hour, far longer than any validator drift.
+- `incorrect-equality` (1): `startTime == 0` means "not started".
+- `uninitialized-local` (3): counters that rely on Solidity's zero default.
+- `cache-array-length` (2): small gas savings; the loops are capped at 20.
+
+Re-run: `pip install slither-analyzer`, then `slither . --filter-paths "lib/|test/|script/"` in `packages/contracts`.
+
 ## Known limits (not fixed)
-- No external audit; no static analyser (for example Slither) has been run.
+- No external audit.
 - Payout order is join order, so members can race to join first.
 - One person can take several seats with several wallets. There is no identity check.
 - If every member misses a payment, the reserve cannot be claimed and stays locked. Division remainders of the reserve also stay locked.
