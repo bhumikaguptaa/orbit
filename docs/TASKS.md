@@ -27,7 +27,15 @@
 - [x] CI job for contracts
 - [x] Max-based collateral, forfeiture, visible shortfall (owner decisions)
 - [x] Throwaway wallet funded; factory deployed to Base Sepolia (D-009)
-- [ ] Connect the web app to the contracts
+- [x] Connect the web app to the contracts (Milestone 4)
+
+## Milestone 4: Connect the app
+- [x] Typed ABIs from the contracts (`scripts/gen-abi.sh`)
+- [x] Create, Invite, Join, Circle screens against the live factory
+- [x] Orbit ring, timeline, activity feed, shortfall wording, "under the hood" panel
+- [x] Unit tests for money, rules and feed text (`pnpm --filter web test`), Anvil smoke test
+- [ ] Owner tries it end to end on Base Sepolia (needs test USDC from Circle's faucet)
+- [ ] Verify contract source on Basescan
 
 ## Later (not started)
 - Random draw and auction orders, proof builder, transaction tracker

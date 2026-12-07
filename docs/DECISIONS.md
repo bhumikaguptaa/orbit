@@ -41,3 +41,11 @@ Pages keep their `localStorage` mock data. `/share` is still a copy of `/circle`
 - Deployed from a throwaway wallet via a Foundry encrypted keystore. Public addresses are safe to commit; no keys were.
 - Contract source is not yet verified on Basescan. Unaudited testnet draft.
 - Two earlier throwaway wallets had keys exposed in chat; they are retired and must not be reused.
+
+## D-010: Web app talks to the live contracts (Milestone 4)
+- ABIs are generated from the Solidity sources by `scripts/gen-abi.sh` into `apps/web/lib/abi/`. Re-run it after any contract change.
+- Circles are addressed by contract address: `/circle/[address]`, `/circle/[address]/invite`. The old localStorage mock, `/dashboard`, and the circle name are gone. The contract has no name field, so circles have no name for now.
+- Create approves nothing; Join and Pay approve exactly the amount needed, then call the contract (two wallet prompts). The Smart Wallet is the only connector.
+- Test USDC is Circle's Base Sepolia token `0x036C...3dCF7e`; members get it from Circle's faucet. The screens show a link when the balance is too low.
+- The activity feed reads logs best-effort: public RPCs limit log ranges, so long-running circles may show only recent events. State (members, rounds, shortfalls) is read directly from the contract and is always complete.
+- Verified locally with `apps/web/scripts/smoke-anvil.ts` (deploys, joins, pays, misses, settles on Anvil and checks what the screens read). Not yet verified with a real passkey on Base Sepolia.
