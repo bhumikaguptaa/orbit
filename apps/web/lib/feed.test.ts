@@ -47,3 +47,12 @@ test("nicknames are stable, friendly and not hex", () => {
   assert.match(nickname(priya), /^[A-Z][a-z]+ [A-Z][a-z]+$/);
   assert.notEqual(nickname(priya), nickname("0x2222222222222222222222222222222222222222"));
 });
+
+import { meetsProof, parseMin } from "./proof.ts";
+test("proof rule: enough on-time payments and zero defaults", () => {
+  assert.equal(meetsProof(12, 0, 12), true);
+  assert.equal(meetsProof(11, 0, 12), false);
+  assert.equal(meetsProof(30, 1, 12), false); // any default fails the proof
+  assert.equal(parseMin("abc"), 1);
+  assert.equal(parseMin("24"), 24);
+});

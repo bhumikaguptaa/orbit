@@ -4,8 +4,7 @@
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--body), sans-serif; }
 h1, h2, .brand { font-family: var(--heading), sans-serif; }
 main { max-width: 1040px; margin: 0 auto; padding: 24px 16px; }
-.narrow { max-width: 480px; margin: 0 auto; }
-header { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; }
+header { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; margin-bottom: 20px; }
 .spacer { flex: 1; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 16px 0; }
 label { display: block; margin: 12px 0 4px; font-weight: 600; }
@@ -41,7 +40,7 @@ input[aria-invalid="true"] { border-color: #FFB4A8; }
 /* motion */
 @keyframes coin { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
 @keyframes pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.35; } }
-@keyframes slidein { from { opacity: 0; transform: translateY(-6px); background: rgba(94, 230, 200, 0.18); } to { opacity: 1; transform: none; background: transparent; } }
+@keyframes slidein { from { opacity: 0.55; transform: translateY(-4px); background: rgba(94, 230, 200, 0.18); } to { opacity: 1; transform: none; background: transparent; } }
 .coin { animation: coin 2.6s ease-in infinite; fill: var(--highlight); }
 .recipient-ring { animation: pulse 1.8s ease-in-out infinite; }
 .feed-row { animation: slidein 0.7s ease-out; }
@@ -55,3 +54,6 @@ input[aria-invalid="true"] { border-color: #FFB4A8; }
 .steps .active .dot { border-color: var(--highlight); }
 .steps .failed .dot { border-color: #FFB4A8; color: #FFB4A8; }
 .countdown { font-family: var(--heading), sans-serif; font-size: 28px; margin: 4px 0; }
+
+/* centered single-column pages; keep after .card so its margin does not win */
+.narrow { max-width: 480px; margin-left: auto; margin-right: auto; }

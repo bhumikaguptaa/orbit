@@ -37,5 +37,12 @@
 - [ ] Owner tries it end to end on Base Sepolia (needs test USDC from Circle's faucet)
 - [ ] Verify contract source on Basescan
 
+## Milestone 5: Record, proof, tested in a browser
+- [x] My Record, Share and Verify read real chain data
+- [x] Chain-time round clock, hydration fixes, centered layout
+- [x] Browser end-to-end test (`apps/web/scripts/e2e.sh`) passes locally
+- [ ] Add the e2e test to CI
+- [ ] Zero-knowledge proof (private version of Verify)
+
 ## Later (not started)
 - Random draw and auction orders, proof builder, transaction tracker

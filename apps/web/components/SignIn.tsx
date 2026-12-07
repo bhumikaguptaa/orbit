@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation";
 import { useConnect, useConnection } from "wagmi";
 import { TEST_WALLET_ID } from "@/lib/testWallet";
 import { nickname } from "@/lib/names";
+import { useMounted } from "@/lib/useMounted";
 
 export default function SignIn() {
   const router = useRouter();
-  const { isConnected, address } = useConnection();
+  const { isConnected: connected, address } = useConnection();
+  const mounted = useMounted();
+  const isConnected = mounted && connected;
   const { connectors, mutate: connect, reset, isPending, error } = useConnect();
   const [slow, setSlow] = useState(false);
   const [noWallet, setNoWallet] = useState(false);
