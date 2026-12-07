@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createPublicClient, createWalletClient, http, erc20Abi, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
-import { loadCircle, loadEvents } from "../lib/chain.ts";
+import { loadCircle, loadEvents, type CircleState } from "../lib/chain.ts";
 import { toFeed } from "../lib/feed.ts";
 import { orbitCircleAbi } from "../lib/abi/OrbitCircle.ts";
 import { orbitCircleFactoryAbi } from "../lib/abi/OrbitCircleFactory.ts";
@@ -37,12 +37,12 @@ const created = await wait(await wallets[0].writeContract({ address: factory, ab
 const circle = (await pub.readContract({ address: factory, abi: orbitCircleFactoryAbi, functionName: "circles", args: [0n] })) as Hex;
 assert.ok(created.status === "success");
 
-let s = await loadCircle(pub, circle, accounts[0].address);
+let s: CircleState = await loadCircle(pub, circle, accounts[0].address);
 assert.equal(s.memberCount, 4);
 assert.equal(s.nextCollateral, 300_000_000n); // position 1 of 4: max(0, 3) * $100
 
 for (let i = 0; i < 4; i++) {
-  const need = s.nextCollateral;
+  const need: bigint = s.nextCollateral;
   await wait(await wallets[i].writeContract({ address: usdc, abi: erc20Abi, functionName: "approve", args: [circle, 10_000_000_000n] }));
   await wait(await wallets[i].writeContract({ address: circle, abi: orbitCircleAbi, functionName: "join" }));
   s = await loadCircle(pub, circle, accounts[i].address);
