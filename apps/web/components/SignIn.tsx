@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConnect, useConnection } from "wagmi";
+import { TEST_WALLET_ID } from "@/lib/testWallet";
 
 export default function SignIn() {
   const router = useRouter();
@@ -20,9 +21,9 @@ export default function SignIn() {
     };
   }, [isPending]);
 
-  function signIn() {
+  function signIn(id?: string) {
     setNoWallet(false);
-    const connector = connectors[0];
+    const connector = id ? connectors.find((c) => c.id === id) : connectors.find((c) => c.id !== TEST_WALLET_ID);
     if (!connector) {
       setNoWallet(true);
       return;
@@ -36,11 +37,14 @@ export default function SignIn() {
 
   return (
     <>
-      <button onClick={signIn} disabled={isPending}>
+      <button onClick={() => signIn()} disabled={isPending}>
         {isPending ? "Waiting for Face ID..." : "Continue with Face ID"}
       </button>
       {isPending && (
         <button className="secondary" onClick={() => reset()}>Cancel and start over</button>
+      )}
+      {!isPending && (
+        <button className="secondary" onClick={() => signIn(TEST_WALLET_ID)}>Use a test wallet (testnet only)</button>
       )}
       {isPending && slow && (
         <p role="status" className="note">
