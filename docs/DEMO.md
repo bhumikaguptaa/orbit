@@ -43,3 +43,10 @@ cd apps/web
 - *What if someone stops paying?* Their deposit covers it and they lose their payout. Show the attack tests.
 - *Can you take the money?* No: no owner or upgrade function exists.
 - *How do you know it works?* 100% line coverage, random-sequence invariant tests, a browser test with four people, and a bug we found and fixed ourselves (`docs/SECURITY.md`).
+
+## New things worth showing
+- **Auction** (create with "bid a discount to go early"): one person bids, receives less, the others earn the difference.
+- **Late payment**: create with a grace period and pay after the deadline.
+- **My record**: badges, round-by-round history and the attestation link.
+- **Evidence of a real run**: `docs/TESTNET_RUN.md`, once you have run `scripts/testnet-run.ts`.
+- Random draw only after the VRF subscription is funded (`docs/CHAINLINK.md`).

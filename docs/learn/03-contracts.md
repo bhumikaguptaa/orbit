@@ -17,4 +17,4 @@
 
 ## Try it
 Read the collateral formula in `docs/INTERFACES.md`. For 10 members, $100, 100% collateral, what does the member paid out in round 3 have to lock?
-(Answer: 100 x (10 - 3) = $700.)
+(Answer: 100 x max(3 - 1, 10 - 3) = $700.)

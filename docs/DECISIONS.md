@@ -105,3 +105,12 @@ Base Sepolia, block 68796329-68796331. Replaces the factory in D-014, which had 
 
 ## D-017: Activity history server (2026-12-07)
 Found while testing against the deployed contracts: `sepolia.base.org` allows only 200 blocks per log request, so the activity feed on the hosted site would have been empty. History is now read from `base-sepolia-rpc.publicnode.com` (50,000 blocks per request, free, third party), in chunks, back to about 45 days. It only receives public reads. If it fails, the feed shows the last few minutes or nothing; balances and payments do not depend on it.
+
+## D-018: Completing the brief (2026-12-07, owner asked for everything)
+- Added grace period and late status, auction order, Chainlink VRF random order, Chainlink Automation interface, EAS attestations, Framer Motion, badges and payment history, `packages/shared`, `legacy/`.
+- Renamed to the brief's function and event names. Contract names kept.
+- One `OrderRandomizer` owns the VRF subscription, so no per-circle setup.
+- Minimum round lowered from 1 hour to 5 minutes so a whole circle can be shown on testnet.
+- Proof tree depth 16 → 12 (4096 members) to keep the worst settlement under the per-transaction gas limit with attestations.
+- Attestations are not wrapped in try/catch: gas estimation would then skip them silently.
+- Still not done: gas sponsorship (needs a Coinbase Developer Platform account), working passkey sign-in on testnet, late fee, vouching and reputation discounts (v2 in the brief).

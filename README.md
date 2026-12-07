@@ -19,3 +19,17 @@ Tests: `pnpm test` (unit), `cd packages/contracts && forge test`, and a browser 
 Presenting: `docs/DEMO.md`. Security notes: `docs/SECURITY.md`. In the app: the footer link "How it works and proof" (`/demo`).
 
 Private proofs: `circuits/` (Noir). Tests: `cd circuits && nargo test`. Rebuild the verifier and test proof with `scripts/make-proof-fixture.sh`. How it works: `docs/learn/04-private-proof.md`.
+
+## Contracts (Base Sepolia)
+Addresses are in [`packages/shared/deployment.json`](packages/shared/deployment.json), written after each deploy.
+
+<!-- addresses -->
+
+Outside contracts used: test USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`, EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
+
+## Where to look
+- How it works: `docs/learn/HOW_ORBIT_WORKS.md`, then `docs/learn/LEARNING_LOG.md`
+- Security checklist: `docs/SECURITY.md`
+- Chainlink setup: `docs/CHAINLINK.md`
+- Full testnet run: `cd apps/web && node scripts/testnet-run.ts`
+- The original prototype: `legacy/`
