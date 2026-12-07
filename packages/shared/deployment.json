@@ -1,9 +1,9 @@
 {
   "chainId": 84532,
-  "factory": "",
-  "registry": "",
-  "randomizer": "",
-  "verifier": "",
-  "factoryTx": "",
-  "vrfSubscriptionId": ""
+  "factory": "0xa703b672fC6353FE1cF24b8aEb9d878e270AE928",
+  "registry": "0x2C97225A649d59F8AC849DeF0aBb51366569caA5",
+  "randomizer": "0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC",
+  "verifier": "0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569",
+  "factoryTx": "0x6a55a0be9b7a49ca885e1309eacdf99accca46007d1d9e4f0256b6770528346a",
+  "vrfSubscriptionId": "16351627875991303669153113654432374529138123569682178818029799667288493120725"
 }

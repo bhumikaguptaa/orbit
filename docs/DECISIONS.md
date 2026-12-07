@@ -114,3 +114,13 @@ Found while testing against the deployed contracts: `sepolia.base.org` allows on
 - Proof tree depth 16 → 12 (4096 members) to keep the worst settlement under the per-transaction gas limit with attestations.
 - Attestations are not wrapped in try/catch: gas estimation would then skip them silently.
 - Still not done: gas sponsorship (needs a Coinbase Developer Platform account), working passkey sign-in on testnet, late fee, vouching and reputation discounts (v2 in the brief).
+
+## D-019: Deployed the completed version (2026-12-07)
+Base Sepolia, deploy transaction `0x6a55a0be9b7a49ca885e1309eacdf99accca46007d1d9e4f0256b6770528346a`. All six contracts are an exact source match on Sourcify.
+- OrbitCircleFactory `0xa703b672fC6353FE1cF24b8aEb9d878e270AE928`
+- RecordRegistry `0x2C97225A649d59F8AC849DeF0aBb51366569caA5`
+- OrderRandomizer `0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC` (VRF subscription not yet funded)
+- ProofVerifier `0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569`
+- Libraries: ZKTranscriptLib `0x12831E9C9F60E9EEcC140D089548E94E97a34341`, RelationsLib `0x18968Ef4c8341359C4aA66EF55938e10bDFe289C`
+
+Earlier factories are retired. The subscription ID in `deployment.json` is read from the chain; the one forge prints comes from its simulation and differs.

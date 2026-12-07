@@ -25,6 +25,14 @@ Addresses are in [`packages/shared/deployment.json`](packages/shared/deployment.
 
 <!-- addresses -->
 
+| Contract | Address |
+|---|---|
+| Factory | [`0xa703b672fC6353FE1cF24b8aEb9d878e270AE928`](https://repo.sourcify.dev/84532/0xa703b672fC6353FE1cF24b8aEb9d878e270AE928) |
+| Record registry | [`0x2C97225A649d59F8AC849DeF0aBb51366569caA5`](https://repo.sourcify.dev/84532/0x2C97225A649d59F8AC849DeF0aBb51366569caA5) |
+| Randomizer | [`0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC`](https://repo.sourcify.dev/84532/0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC) |
+| Proof verifier | [`0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569`](https://repo.sourcify.dev/84532/0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569) |
+<!-- /addresses -->
+
 Outside contracts used: test USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`, EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
 
 ## Where to look

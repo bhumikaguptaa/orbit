@@ -6,7 +6,8 @@
 - `packages/shared`, `legacy/`, learning docs, security checklist
 
 ## Open (needs the owner)
-- [ ] Deploy this version, then `scripts/sync-deployment.py` and merge
+- [x] Deploy this version and record the addresses
+- [ ] Merge pull request #14
 - [ ] Full circle on Base Sepolia (`apps/web/scripts/testnet-run.ts`)
 - [ ] Fund the VRF subscription and try one random draw (`CHAINLINK.md`)
 - [ ] Register one Automation upkeep (`CHAINLINK.md`)
