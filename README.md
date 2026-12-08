@@ -27,9 +27,9 @@ Addresses are in [`packages/shared/deployment.json`](packages/shared/deployment.
 
 | Contract | Address |
 |---|---|
-| Factory | [`0xa703b672fC6353FE1cF24b8aEb9d878e270AE928`](https://repo.sourcify.dev/84532/0xa703b672fC6353FE1cF24b8aEb9d878e270AE928) |
-| Record registry | [`0x2C97225A649d59F8AC849DeF0aBb51366569caA5`](https://repo.sourcify.dev/84532/0x2C97225A649d59F8AC849DeF0aBb51366569caA5) |
-| Randomizer | [`0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC`](https://repo.sourcify.dev/84532/0xcD2b38fb2D00A98F0f55bF219cCd4f5fAD7ae3dC) |
+| Factory | [`0x499168F14760bcd4aA47748C19595410119af2d1`](https://repo.sourcify.dev/84532/0x499168F14760bcd4aA47748C19595410119af2d1) |
+| Record registry | [`0x503a1fA85A9A8711c6c39A049c327CE24d149687`](https://repo.sourcify.dev/84532/0x503a1fA85A9A8711c6c39A049c327CE24d149687) |
+| Randomizer | [`0x7A86aF52DC8d66dEB2E42B908195Ba3d90B0ef0a`](https://repo.sourcify.dev/84532/0x7A86aF52DC8d66dEB2E42B908195Ba3d90B0ef0a) |
 | Proof verifier | [`0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569`](https://repo.sourcify.dev/84532/0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569) |
 <!-- /addresses -->
 
@@ -41,6 +41,9 @@ The app's currency is **OrbitCoin** (`ORB`), play money that anyone can mint. It
 ```
 
 Outside contracts used: EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
+
+## Live demo
+`/host` creates a lobby, guests use `/join`. It needs the backend: see `backend/README.md`. `make buildBackend buildFrontend` builds both.
 
 ## Where to look
 - How it works: `docs/learn/HOW_ORBIT_WORKS.md`, then `docs/learn/LEARNING_LOG.md`

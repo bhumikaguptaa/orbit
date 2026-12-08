@@ -71,7 +71,7 @@ function Inner({ address }: { address: Address }) {
     refetchInterval: 15_000,
   });
   const skew = chainSkew.data ?? 0;
-  const now = localNow + skew;
+  const chainNow = localNow + skew;
   const { state, send, busy } = useSend();
   const [under, setUnder] = useState(false);
   const [tracker, setTracker] = useState<Tracker | null>(null);
@@ -84,6 +84,7 @@ function Inner({ address }: { address: Address }) {
     refetchInterval: 8000,
   });
   const c = circle.data;
+  const now = chainNow + (c?.timeSkipped ?? 0); // the circle's own clock
 
   const events = useQuery({
     queryKey: ["events", address],
@@ -337,7 +338,7 @@ function Inner({ address }: { address: Address }) {
               <>
                 <h2>Round {c.currentRound} of {c.memberCount}</h2>
                 <p className="note" style={{ textAlign: "left" }}>{now < periodEnd ? "Time left to pay on time" : "Time is up, waiting for the round to be closed"}</p>
-                {now < periodEnd ? <Countdown to={periodEnd} skew={skew} /> : <span className="countdown">0m 00s</span>}
+                {now < periodEnd ? <Countdown to={periodEnd} skew={skew + c.timeSkipped} /> : <span className="countdown">0m 00s</span>}
                 <p className="note" style={{ textAlign: "left" }}>Round ends {date(periodEnd)}</p>
               </>
             ) : filling ? (

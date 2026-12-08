@@ -39,6 +39,11 @@ input[aria-invalid="true"] { border-color: #FFB4A8; }
 
 header .wrong-network { width: auto; margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--highlight); font-size: 15px; }
 
+/* live demo */
+.stage { width: 100%; max-width: 440px; display: block; margin: 0 auto; }
+.slug { font-family: var(--heading), sans-serif; font-size: 44px; font-weight: 700; text-align: center; margin: 0 0 8px; letter-spacing: 1px; }
+.balance { font-family: var(--heading), sans-serif; font-size: 36px; margin: 0; }
+
 /* motion */
 @keyframes slidein { from { opacity: 0.55; transform: translateY(-4px); background: rgba(94, 230, 200, 0.18); } to { opacity: 1; transform: none; background: transparent; } }
 

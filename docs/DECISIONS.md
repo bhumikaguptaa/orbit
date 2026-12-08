@@ -138,3 +138,10 @@ Earlier factories are retired. The subscription ID in `deployment.json` is read 
 - `OrbitCoin` (`ORB`, 6 decimals) lets anyone mint any amount to any address. That is deliberate: it is play money.
 - Only new circles use it. A circle keeps the token it was created with.
 - The factory is unchanged.
+
+## D-022: Live demo with a backend, demo users and skip-month (owner approved plan)
+- `backend/` (FastAPI) plus Supabase project `orbit`. Guests type a slug and are shown one of 20 demo users; nothing goes on chain until the host presses Start. The operator wallet then creates the circle, so the host needs only the password.
+- `OrbitCircle.skipMonth()` is **demo only**: the operator wallet can move a circle's clock to the end of the open month. A real circle must never have this. The factory must be redeployed (`scripts/redeploy-factory.sh`).
+- The backend holds the demo users' keys (Supabase table with no public access) and the operator key (environment variable). This is an exception to "no key in any env file", for testnet only.
+- The operator tops up each user's test ETH just before they sign. One full five-person circle measured about 15.5 million gas on a fork.
+- One circle at a time: creating a lobby ends the previous one.

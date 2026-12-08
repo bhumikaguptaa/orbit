@@ -1,3 +1,4 @@
+import Link from "next/link";
 import SignIn from "@/components/SignIn";
 
 const STEPS = [
@@ -14,6 +15,12 @@ export default function SignUp() {
         <p>Your savings circle, with the pot held by code instead of a person.</p>
         <SignIn />
         <p className="note">Test money only, on the Base Sepolia network.</p>
+      </div>
+      <div className="card">
+        <h2>Live demo</h2>
+        <p>No wallet needed to join. Type the code on the host&apos;s screen.</p>
+        <Link className="btn" href="/join">Join with a slug</Link>
+        <Link className="btn secondary" href="/host">Host a demo circle</Link>
       </div>
       <div className="card">
         <h2>How it works</h2>

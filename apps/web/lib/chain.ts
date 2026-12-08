@@ -35,6 +35,7 @@ export type CircleState = {
   orderMode: number;
   createdAt: number;
   startTime: number;
+  timeSkipped: number; // seconds added by the demo's skip-month
   currentRound: number;
   settledRounds: number;
   reserve: bigint;
@@ -76,6 +77,9 @@ export async function loadCircle(client: PublicClient, address: Address, account
       read("reserve"),
       read("membersLength"),
     ]);
+
+  // Circles from before the demo contracts have no skip-month clock.
+  const timeSkipped = await client.readContract({ ...c, functionName: "timeSkipped" }).catch(() => 0n);
 
   const count = Number(membersLength);
   const size = Number(memberCount);
@@ -131,6 +135,7 @@ export async function loadCircle(client: PublicClient, address: Address, account
     orderMode,
     createdAt: Number(createdAt),
     startTime: Number(startTime),
+    timeSkipped: Number(timeSkipped),
     currentRound: round,
     settledRounds: settled,
     reserve,
