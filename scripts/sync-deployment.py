@@ -28,6 +28,7 @@ data = {
     "vrfSubscriptionId": call(randomizer, "subscriptionId()(uint256)"),
 }
 path = os.path.join(ROOT, "packages/shared/deployment.json")
+data["orbitCoin"] = json.load(open(path)).get("orbitCoin", "")
 with open(path, "w") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
