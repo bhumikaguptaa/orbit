@@ -21,7 +21,7 @@ const MODE_LABEL = ["Order of joining", "Random draw (Chainlink VRF)", "Auction"
 
 // One plain sentence per contract function, shown under the hood.
 const EXPLAIN: Record<string, string> = {
-  approve: "Lets this circle take exactly this much test USDC from your wallet.",
+  approve: "Lets this circle take exactly this much OrbitCoin from your wallet.",
   join: "Locks your safety deposit in the circle and gives you a seat.",
   contribute: "Moves this round's payment into the pot and records it as on time or late.",
   bid: "Offers to take this round's pot early for less. The difference goes to the others.",
@@ -144,7 +144,7 @@ function Inner({ address }: { address: Address }) {
   async function act(fn: keyof typeof LABELS, need = 0n, bidAmount?: bigint) {
     if (need > 0n && balance < need) return;
     const approve = need > 0n && allowance < need;
-    const steps = [...(approve ? ["Approve test USDC for this circle"] : []), `Confirm in your wallet: ${LABELS[fn]}`, "Sent to Base Sepolia", "Confirmed and recorded"];
+    const steps = [...(approve ? ["Approve OrbitCoin for this circle"] : []), `Confirm in your wallet: ${LABELS[fn]}`, "Sent to Base Sepolia", "Confirmed and recorded"];
     let index = 0;
     const show = (failed = false) => setTracker({ title: "Latest action", steps, index, failed });
     show();
@@ -170,7 +170,7 @@ function Inner({ address }: { address: Address }) {
   const short = (need: bigint) => balance < need;
   const faucet = (
     <p role="alert" className="note">
-      Not enough test USDC in your wallet. Get free test USDC from <a href="https://faucet.circle.com" target="_blank" rel="noreferrer">Circle&apos;s faucet</a> (choose Base Sepolia), then come back.
+      Not enough OrbitCoin in your wallet. Mint some with <code>./scripts/mint.sh {account} 1000</code>, then come back.
     </p>
   );
 
@@ -224,7 +224,7 @@ function Inner({ address }: { address: Address }) {
             <div className="row"><span>Round length</span><b>{duration(c.roundDuration)}</b></div>
             <div className="row"><span>Grace period for late payments</span><b>{c.gracePeriod ? duration(c.gracePeriod) : "none"}</b></div>
             <div className="row"><span>Held back from people who missed</span><b>{formatUsd(c.reserve)}</b></div>
-            <p className="note">Your test USDC: {formatUsd(balance)}</p>
+            <p className="note">Your OrbitCoin: {formatUsd(balance)}</p>
           </div>
 
           {filling && !me && !full && now <= c.createdAt + JOIN_WINDOW && (

@@ -20,7 +20,7 @@ ADDRS=$(node scripts/deploy-local.ts 2>/dev/null | tail -1)
 USDC=$(echo "$ADDRS" | python3 -c "import json,sys;print(json.load(sys.stdin)['usdc'])")
 FACTORY=$(echo "$ADDRS" | python3 -c "import json,sys;print(json.load(sys.stdin)['factory'])")
 VERIFIER=$(echo "$ADDRS" | python3 -c "import json,sys;print(json.load(sys.stdin)['verifier'])")
-NEXT_PUBLIC_VERIFIER_ADDRESS=$VERIFIER NEXT_PUBLIC_LOCAL_DEMO=1 NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_USDC_ADDRESS=$USDC NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS=$FACTORY \
+NEXT_PUBLIC_VERIFIER_ADDRESS=$VERIFIER NEXT_PUBLIC_LOCAL_DEMO=1 NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_TOKEN_ADDRESS=$USDC NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS=$FACTORY \
   npx next dev -p 3100 > "$OUT/next.log" 2>&1 &
 NEXT=$!
 for i in $(seq 1 40); do curl -s -o /dev/null http://localhost:3100 && break; sleep 2; done

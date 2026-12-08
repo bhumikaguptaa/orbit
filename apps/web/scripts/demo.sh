@@ -23,7 +23,7 @@ case "$1" in
     FACTORY=$(python3 -c "import json;print(json.load(open('$STATE'))['factory'])")
     VERIFIER=$(python3 -c "import json;print(json.load(open('$STATE'))['verifier'])")
     echo "Open http://localhost:3100 (LOCAL demo chain, not Base Sepolia)"
-    NEXT_PUBLIC_VERIFIER_ADDRESS=$VERIFIER NEXT_PUBLIC_LOCAL_DEMO=1 NEXT_DIST_DIR=.next-demo NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=$RPC NEXT_PUBLIC_USDC_ADDRESS=$USDC NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS=$FACTORY npx next dev -p 3100
+    NEXT_PUBLIC_VERIFIER_ADDRESS=$VERIFIER NEXT_PUBLIC_LOCAL_DEMO=1 NEXT_DIST_DIR=.next-demo NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=$RPC NEXT_PUBLIC_TOKEN_ADDRESS=$USDC NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS=$FACTORY npx next dev -p 3100
     ;;
   fund)
     ADDR=${2:?usage: demo.sh fund 0xADDRESS}

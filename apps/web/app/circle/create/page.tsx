@@ -6,7 +6,7 @@ import { parseEventLogs } from "viem";
 import { usePublicClient, useReadContract } from "wagmi";
 import RequireWallet from "@/components/RequireWallet";
 import TxNote from "@/components/TxNote";
-import { FACTORY_ADDRESS, GRACE_PERIODS, ROUND_LENGTHS, USDC_ADDRESS } from "@/lib/contracts";
+import { FACTORY_ADDRESS, GRACE_PERIODS, ROUND_LENGTHS, TOKEN_ADDRESS } from "@/lib/contracts";
 import { dollarsToUnits, formatUsd } from "@/lib/money";
 import { MAX_MEMBERS, MIN_MEMBERS, collateralFor } from "@/lib/rules";
 import { useSend } from "@/lib/useSend";
@@ -49,7 +49,7 @@ export default function Create() {
       functionName: "createCircle",
       args: [
         {
-          token: USDC_ADDRESS,
+          token: TOKEN_ADDRESS,
           contribution,
           members,
           roundLength: seconds,

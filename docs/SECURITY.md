@@ -40,7 +40,7 @@ slither src/OrbitCircleFactory.sol --compile-force-framework solc --solc-remaps 
 - One missed payment forfeits that member's payout, even if it was a mistake.
 - Random and auction circles need the maximum deposit from everyone.
 - An auction bidder who pays late can still win.
-- The token is trusted. A token with transfer fees or freezes would break the accounting; the app only uses test USDC.
+- The token is trusted. A token with transfer fees or freezes would break the accounting; the app only uses OrbitCoin, which anyone can mint, so it is worth nothing by design.
 - Random order depends on Chainlink and a funded subscription. Attestations depend on the EAS contract: if it failed, payments would fail.
 - Private proof: does not show the sender owns it; hides little while few wallets use it; any member's miss makes earlier proofs out of date; losing the browser's secret ends proofs for that wallet; relies on Aztec's public setup and unaudited Noir tooling.
 - The demo wallet keeps its key in the browser. Other people connect their own wallet through RainbowKit (D-020).

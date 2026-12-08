@@ -1,4 +1,4 @@
-import { EXTERNAL, deployment } from "@orbit/shared";
+import { deployment } from "@orbit/shared";
 import type { Address } from "viem";
 
 // Base Sepolia (testnet). Addresses come from packages/shared; env vars can override them for local chains.
@@ -6,8 +6,9 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 
 export const FACTORY_ADDRESS = (process.env.NEXT_PUBLIC_CIRCLE_FACTORY_ADDRESS || deployment.factory || ZERO) as Address;
 export const VERIFIER_ADDRESS = (process.env.NEXT_PUBLIC_VERIFIER_ADDRESS || deployment.verifier || ZERO) as Address;
-export const USDC_ADDRESS = (process.env.NEXT_PUBLIC_USDC_ADDRESS || EXTERNAL.usdc) as Address;
-export const DEPLOYED = FACTORY_ADDRESS !== ZERO;
+// OrbitCoin, the demo's play money. Written by scripts/deploy-coin.sh.
+export const TOKEN_ADDRESS = (process.env.NEXT_PUBLIC_TOKEN_ADDRESS || deployment.orbitCoin || ZERO) as Address;
+export const DEPLOYED = FACTORY_ADDRESS !== ZERO && TOKEN_ADDRESS !== ZERO;
 
 export const EXPLORER = "https://sepolia.basescan.org";
 export const EAS_EXPLORER = "https://base-sepolia.easscan.org";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { erc20Abi, formatEther } from "viem";
 import { useBalance, useAccount, usePublicClient, useReadContract } from "wagmi";
-import { EXPLORER, FACTORY_ADDRESS, USDC_ADDRESS, VERIFIER_ADDRESS } from "@/lib/contracts";
+import { EXPLORER, FACTORY_ADDRESS, TOKEN_ADDRESS, VERIFIER_ADDRESS } from "@/lib/contracts";
 import evidence from "@/lib/evidence.json";
 import { shortAddress } from "@/lib/feed";
 import { formatUsd } from "@/lib/money";
@@ -45,7 +45,7 @@ export default function DemoView() {
   const mounted = useMounted();
   const { address } = useAccount();
   const eth = useBalance({ address, query: { enabled: !!address } });
-  const usdc = useReadContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address } });
+  const usdc = useReadContract({ address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address } });
   const circles = useQuery({
     queryKey: ["all-circles"],
     queryFn: async () => {
@@ -70,7 +70,7 @@ export default function DemoView() {
               ["Private proof verifier", VERIFIER_ADDRESS],
               ["Random order (Chainlink VRF)", deployment.randomizer],
               ["Attestations (EAS)", EXTERNAL.eas],
-              ["Test USDC token", USDC_ADDRESS],
+              ["OrbitCoin token", TOKEN_ADDRESS],
             ] as const
           )
             .filter(([, a]) => a)
@@ -100,7 +100,7 @@ export default function DemoView() {
             <>
               <div className="row"><span>{nickname(address)}</span><Out href={`${EXPLORER}/address/${address}`}>{shortAddress(address)}</Out></div>
               <div className="row"><span>Test ETH</span><b>{eth.data ? Number(formatEther(eth.data.value)).toFixed(5) : "..."}</b></div>
-              <div className="row"><span>Test USDC</span><b>{usdc.data !== undefined ? formatUsd(usdc.data) : "..."}</b></div>
+              <div className="row"><span>OrbitCoin</span><b>{usdc.data !== undefined ? formatUsd(usdc.data) : "..."}</b></div>
               <Link className="btn secondary" href="/record">My payment record</Link>
               <Link className="btn secondary" href="/share">Share a proof</Link>
             </>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { erc20Abi, formatEther } from "viem";
 import { useBalance, useAccount, useReadContract } from "wagmi";
-import { USDC_ADDRESS } from "@/lib/contracts";
+import { TOKEN_ADDRESS } from "@/lib/contracts";
 import { TEST_WALLET_ID } from "@/lib/testWallet";
 import { formatUsd } from "@/lib/money";
 import { useMounted } from "@/lib/useMounted";
@@ -13,7 +13,7 @@ export default function FundCard() {
   const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const eth = useBalance({ address, query: { refetchInterval: 8000 } });
-  const usdc = useReadContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address, refetchInterval: 8000 } });
+  const usdc = useReadContract({ address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, query: { enabled: !!address, refetchInterval: 8000 } });
 
   if (!mounted || !address || connector?.id !== TEST_WALLET_ID) return null;
   const ethValue = eth.data ? Number(formatEther(eth.data.value)) : 0;
@@ -26,9 +26,10 @@ export default function FundCard() {
         {copied ? "Copied" : "Copy address"}
       </button>
       <div className="row"><span>Test ETH (pays network fees)</span><b>{ethValue.toFixed(5)}</b></div>
-      <div className="row"><span>Test USDC</span><b>{usdc.data !== undefined ? formatUsd(usdc.data) : "..."}</b></div>
+      <div className="row"><span>OrbitCoin</span><b>{usdc.data !== undefined ? formatUsd(usdc.data) : "..."}</b></div>
       <p>1. Send free Base Sepolia ETH to this address from a faucet (Coinbase Developer Platform or thirdweb). A tiny amount is enough.</p>
-      <p>2. Get free test USDC from <a href="https://faucet.circle.com" target="_blank" rel="noreferrer">Circle&apos;s faucet</a>, choosing Base Sepolia.</p>
+      <p>2. Mint OrbitCoin to this address from the project folder:</p>
+      <p><code>./scripts/mint.sh {address} 1000</code></p>
       <p className="note">This wallet lives in this browser only. Never put real money in it.</p>
     </div>
   );

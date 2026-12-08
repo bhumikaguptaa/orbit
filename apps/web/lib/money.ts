@@ -1,4 +1,4 @@
-const UNIT = 1_000_000n; // USDC has 6 decimals
+const UNIT = 1_000_000n; // OrbitCoin has 6 decimals
 
 export function dollarsToUnits(dollars: number): bigint {
   return BigInt(Math.trunc(dollars)) * UNIT;

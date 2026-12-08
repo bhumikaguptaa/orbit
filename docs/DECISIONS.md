@@ -132,3 +132,9 @@ Earlier factories are retired. The subscription ID in `deployment.json` is read 
 - Every write switches to Base Sepolia first and is pinned to chain 84532.
 - The test wallet stays for demos and the browser test.
 - Passkey (Face ID) sign-in is dropped. People need their own wallet or the test wallet.
+
+## D-021: OrbitCoin replaces test USDC (owner asked)
+- Circle's faucet was too slow and limited for a capstone demo.
+- `OrbitCoin` (`ORB`, 6 decimals) lets anyone mint any amount to any address. That is deliberate: it is play money.
+- Only new circles use it. A circle keeps the token it was created with.
+- The factory is unchanged.

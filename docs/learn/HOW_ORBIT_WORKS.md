@@ -13,7 +13,7 @@
 
 ## One circle's life
 1. **Create.** The factory makes a vault with fixed rules: amount, people, round length, grace period, order, deposit.
-2. **Join.** Each person approves USDC and locks a deposit. When full, it starts (or draws the order first).
+2. **Join.** Each person approves OrbitCoin and locks a deposit. When full, it starts (or draws the order first).
 3. **Pay.** `contribute()` is on time before the deadline, late during grace. The registry records it and writes an attestation.
 4. **Close.** `settleRound()` (or Chainlink Automation): takes missed payments from deposits, then pays the winner. Someone who ever missed forfeits their turn into a reserve that protects the others.
 5. **Complete.** `claimCollateral()` returns what is left plus any earnings and records completion.

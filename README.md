@@ -33,7 +33,14 @@ Addresses are in [`packages/shared/deployment.json`](packages/shared/deployment.
 | Proof verifier | [`0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569`](https://repo.sourcify.dev/84532/0xa2fC1C8DCd20db2df3C0Bde980d19cFaeeA6a569) |
 <!-- /addresses -->
 
-Outside contracts used: test USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`, EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
+The app's currency is **OrbitCoin** (`ORB`), play money that anyone can mint. Its address is `orbitCoin` in `deployment.json`.
+
+```bash
+./scripts/deploy-coin.sh                 # once: deploys OrbitCoin and records its address
+./scripts/mint.sh 0xWALLET 1000          # mints 1000 ORB to a wallet
+```
+
+Outside contracts used: EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
 
 ## Where to look
 - How it works: `docs/learn/HOW_ORBIT_WORKS.md`, then `docs/learn/LEARNING_LOG.md`
