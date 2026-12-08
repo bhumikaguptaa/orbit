@@ -10,3 +10,15 @@ next-env.d.ts
 .next-*/
 .next-demo-addresses.json
 .testnet-run.json
+
+# Private keys of the demo users. Never commit.
+users.keys.json
+
+# Python backend
+backend/.venv/
+__pycache__/
+.pytest_cache/
+
+# Supabase CLI local state
+supabase/.temp/
+.vercel

@@ -1,0 +1,102 @@
+[
+  {
+    "name": "Aisha",
+    "walletAddress": "0x99D462B8aDe2B7979f956903B8Fdb93d4b1DBDFC",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Ben",
+    "walletAddress": "0xC494738C5E6B40bA35a0642174049BCCfe46AE81",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Carmen",
+    "walletAddress": "0x560412ffA5B37390A7A43Adc565A5c9f7053bE2c",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Diego",
+    "walletAddress": "0x7892bEB5B6c7f8Ca8AF9fDaa0cc0AcDc4692f8a3",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Elena",
+    "walletAddress": "0x59132dF37fA2234e46c0f9a38D52E6df5e9C7144",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Farid",
+    "walletAddress": "0x62ba249a4097DbF40094d6c90526BBc881eB3acf",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Grace",
+    "walletAddress": "0xf7Eb3a2497BEe2B32218d8f46EdfCAEc782f8BB6",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Hiro",
+    "walletAddress": "0x9164d045441Fc6b8fC218a797A99D5b594428C8f",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Ines",
+    "walletAddress": "0xD443C4F8648bB942B6dc26EB473B40612bD821e2",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Jamal",
+    "walletAddress": "0x6161523dac0c296C3d290e92760536951000f16A",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Kavya",
+    "walletAddress": "0x9Cf8BAF2aE4BfaeeF1F73954e7D94b69195d8a18",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Liam",
+    "walletAddress": "0xefe3d4235c39A1B7143669Da900159B09f7014cC",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Mei",
+    "walletAddress": "0x5A8b7a89f1216f634373213E0d89a8eC537Cc2fd",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Nadia",
+    "walletAddress": "0x0F98Dc1756db453F1cBe7Efd768F94E31Fdb5fD5",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Omar",
+    "walletAddress": "0x5e33E082DCf5CcbAFfDa0FD659A6574b24bFb98a",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Priya",
+    "walletAddress": "0xac0C819f5425E68353a1f573F9a5811a86ec75c5",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Quinn",
+    "walletAddress": "0x5e9DF495D5BB2EdD5a2B72A4341B21aBaFA3a723",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Rosa",
+    "walletAddress": "0xb9D41Ba3Cfe9A4450562eF5fCC1731B8cDbC3109",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Sofia",
+    "walletAddress": "0x0dd0c07b2439E8b6c11CFa8262647b94EF31b0dD",
+    "walletBalance": 1000
+  },
+  {
+    "name": "Tunde",
+    "walletAddress": "0x50B0bAbcea94B22c31C01CD1dFC9327132081B02",
+    "walletBalance": 1000
+  }
+]
