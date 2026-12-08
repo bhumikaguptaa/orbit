@@ -22,6 +22,11 @@ export const orbitCircleFactoryAbi = [
         "name": "vrfKeyHash",
         "type": "bytes32",
         "internalType": "bytes32"
+      },
+      {
+        "name": "demoOperator_",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"
@@ -113,6 +118,19 @@ export const orbitCircleFactoryAbi = [
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "demoOperator",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",

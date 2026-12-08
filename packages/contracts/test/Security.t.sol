@@ -20,7 +20,10 @@ contract SecurityTest is Test {
     function setUp() public {
         token = new ReentrantToken();
         circle = new OrbitCircle(
-            params(address(token), C, 4, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+            params(address(token), C, 4, 10_000, 1 hours),
+            RecordRegistry(address(0)),
+            OrderRandomizer(address(0)),
+            address(0)
         );
         for (uint256 i = 0; i < 4; i++) {
             token.mint(users[i], 10_000e6);
@@ -92,7 +95,10 @@ contract JoinWindowTest is Test {
     function setUp() public {
         usdc = new MockUSDC();
         circle = new OrbitCircle(
-            params(address(usdc), 100e6, 4, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+            params(address(usdc), 100e6, 4, 10_000, 1 hours),
+            RecordRegistry(address(0)),
+            OrderRandomizer(address(0)),
+            address(0)
         );
         for (uint256 i = 0; i < 4; i++) {
             usdc.mint(users[i], 1_000e6);
@@ -161,7 +167,10 @@ contract SolvencyInvariantTest is Test {
     function setUp() public {
         usdc = new MockUSDC();
         circle = new OrbitCircle(
-            params(address(usdc), C, 5, 10_000, 1 hours), RecordRegistry(address(0)), OrderRandomizer(address(0))
+            params(address(usdc), C, 5, 10_000, 1 hours),
+            RecordRegistry(address(0)),
+            OrderRandomizer(address(0)),
+            address(0)
         );
         for (uint256 i = 0; i < 5; i++) {
             address u = address(uint160(0x2000 + i));

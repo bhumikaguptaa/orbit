@@ -54,6 +54,11 @@ export const orbitCircleAbi = [
         "name": "randomizer_",
         "type": "address",
         "internalType": "contract OrderRandomizer"
+      },
+      {
+        "name": "demoOperator_",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"
@@ -169,6 +174,19 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "clock",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "collateralBps",
     "inputs": [],
     "outputs": [
@@ -260,6 +278,19 @@ export const orbitCircleAbi = [
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "demoOperator",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "view"
@@ -690,6 +721,13 @@ export const orbitCircleAbi = [
   },
   {
     "type": "function",
+    "name": "skipMonth",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "startTime",
     "inputs": [],
     "outputs": [
@@ -710,6 +748,19 @@ export const orbitCircleAbi = [
         "name": "",
         "type": "uint8",
         "internalType": "enum OrbitCircle.State"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "timeSkipped",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -857,6 +908,25 @@ export const orbitCircleAbi = [
       },
       {
         "name": "collateral",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "MonthSkipped",
+    "inputs": [
+      {
+        "name": "round",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "skippedSeconds",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"

@@ -68,6 +68,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
     OrderMode public immutable orderMode;
     uint256 public immutable createdAt;
     RecordRegistry public immutable registry; // zero for a circle not made by the factory
+    address public immutable demoOperator; // may skip months; zero turns skipping off
     OrderRandomizer public immutable randomizer; // zero when random order is unavailable
 
     // ---- state ----
@@ -127,8 +128,9 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
     event RoundAdvanced(uint256 round);
     event CircleCompleted();
     event Claimed(address indexed member, uint256 collateral, uint256 bonus);
+    event MonthSkipped(uint256 indexed round, uint256 skippedSeconds);
 
-    constructor(CircleParams memory p, RecordRegistry registry_, OrderRandomizer randomizer_) {
+    constructor(CircleParams memory p, RecordRegistry registry_, OrderRandomizer randomizer_, address demoOperator_) {
         require(p.token != address(0), "token");
         require(p.contribution > 0, "contribution");
         require(p.members >= MIN_MEMBERS && p.members <= MAX_MEMBERS, "members");
@@ -146,6 +148,29 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
         createdAt = block.timestamp;
         registry = registry_;
         randomizer = randomizer_;
+        demoOperator = demoOperator_;
+    }
+
+    // ---- demo clock ----
+
+    /// @notice Time added by `skipMonth`. Round deadlines are measured against block time plus this.
+    uint256 public timeSkipped;
+
+    function clock() public view returns (uint256) {
+        return block.timestamp + timeSkipped;
+    }
+
+    /// @notice DEMO ONLY. Jumps this circle's clock to the end of the oldest open round, so it can be
+    /// settled now. A real savings circle must never have this.
+    function skipMonth() external {
+        require(msg.sender == demoOperator, "not operator");
+        uint256 r = settledRounds + 1;
+        require(startTime != 0 && r <= memberCount, "not running");
+        uint256 due = deadline(r) + gracePeriod;
+        require(clock() < due, "already due");
+        uint256 jump = due - clock();
+        timeSkipped += jump;
+        emit MonthSkipped(r, jump);
     }
 
     // ---- views ----
@@ -164,7 +189,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
     /// @notice 0 before start, 1..memberCount while running, memberCount + 1 after the last deadline.
     function currentRound() public view returns (uint256) {
         if (startTime == 0) return 0;
-        uint256 r = (block.timestamp - startTime) / roundDuration + 1;
+        uint256 r = (clock() - startTime) / roundDuration + 1;
         return r > memberCount ? memberCount + 1 : r;
     }
 
@@ -182,7 +207,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
         uint256 last = currentRound();
         if (last > memberCount) last = memberCount;
         for (uint256 r = settledRounds + 1; r <= last; r++) {
-            if (!paid[r][member] && block.timestamp < deadline(r) + gracePeriod) return r;
+            if (!paid[r][member] && clock() < deadline(r) + gracePeriod) return r;
         }
         return 0;
     }
@@ -261,7 +286,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
         require(memberInfo[msg.sender].seat != 0, "not member");
         uint256 r = dueRound(msg.sender);
         require(r != 0, "nothing due");
-        bool isLate = block.timestamp >= deadline(r);
+        bool isLate = clock() >= deadline(r);
 
         paid[r][msg.sender] = true;
         if (isLate) memberInfo[msg.sender].late += 1;
@@ -275,7 +300,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
     function bid(uint256 discount) external nonReentrant {
         require(orderMode == OrderMode.Auction, "not an auction");
         uint256 r = settledRounds + 1;
-        require(startTime != 0 && r <= memberCount && block.timestamp < deadline(r), "bidding closed");
+        require(startTime != 0 && r <= memberCount && clock() < deadline(r), "bidding closed");
         require(currentRound() >= r, "round not open");
         Member storage m = memberInfo[msg.sender];
         require(m.seat != 0 && m.position == 0 && m.defaults == 0, "cannot bid");
@@ -304,7 +329,7 @@ contract OrbitCircle is ReentrancyGuard, IAutomationCompatible {
 
     function _roundIsDue() private view returns (bool) {
         uint256 r = settledRounds + 1;
-        return startTime != 0 && r <= memberCount && block.timestamp >= deadline(r) + gracePeriod;
+        return startTime != 0 && r <= memberCount && clock() >= deadline(r) + gracePeriod;
     }
 
     function _settle() private {

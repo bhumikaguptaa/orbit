@@ -11,6 +11,7 @@ import {IEAS, ISchemaRegistry, IVRFCoordinator} from "../src/interfaces/External
 /// Do not run without owner approval.
 contract Deploy is Script {
     // Base Sepolia. EAS and its schema registry are OP Stack predeploys.
+    address constant OPERATOR = 0x244D37aa3a5210535f19EdaC6362EA0554Baeb9b; // may skip months
     address constant EAS = 0x4200000000000000000000000000000000000021;
     address constant SCHEMAS = 0x4200000000000000000000000000000000000020;
     // Chainlink VRF v2.5 (docs.chain.link/vrf/v2-5/supported-networks), 30 gwei lane.
@@ -28,7 +29,8 @@ contract Deploy is Script {
             IEAS(hasEas ? EAS : address(0)),
             ISchemaRegistry(hasEas ? SCHEMAS : address(0)),
             IVRFCoordinator(hasVrf ? VRF : address(0)),
-            KEY_HASH
+            KEY_HASH,
+            OPERATOR
         );
         HonkVerifier v = new HonkVerifier();
         vm.stopBroadcast();

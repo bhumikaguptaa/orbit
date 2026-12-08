@@ -35,7 +35,7 @@ contract OrbitCircleTest is Test {
     }
 
     function _make(uint256 bps) internal returns (OrbitCircle) {
-        return new OrbitCircle(params(address(usdc), C, N, bps, D), NONE, NO_VRF);
+        return new OrbitCircle(params(address(usdc), C, N, bps, D), NONE, NO_VRF, address(0));
     }
 
     function _joinAll() internal {
@@ -107,13 +107,13 @@ contract OrbitCircleTest is Test {
 
     function test_constructorRejectsBadParams() public {
         vm.expectRevert("members");
-        new OrbitCircle(params(address(usdc), C, 3, 10_000, D), NONE, NO_VRF);
+        new OrbitCircle(params(address(usdc), C, 3, 10_000, D), NONE, NO_VRF, address(0));
         vm.expectRevert("members");
-        new OrbitCircle(params(address(usdc), C, 21, 10_000, D), NONE, NO_VRF);
+        new OrbitCircle(params(address(usdc), C, 21, 10_000, D), NONE, NO_VRF, address(0));
         vm.expectRevert(bytes("bps"));
-        new OrbitCircle(params(address(usdc), C, N, 10_001, D), NONE, NO_VRF);
+        new OrbitCircle(params(address(usdc), C, N, 10_001, D), NONE, NO_VRF, address(0));
         vm.expectRevert("contribution");
-        new OrbitCircle(params(address(usdc), 0, N, 10_000, D), NONE, NO_VRF);
+        new OrbitCircle(params(address(usdc), 0, N, 10_000, D), NONE, NO_VRF, address(0));
     }
 
     // ---- paying and settling ----

@@ -28,7 +28,11 @@ abstract contract Base is Test {
         eas = new MockEAS();
         vrf = new MockVRF();
         factory = new OrbitCircleFactory(
-            IEAS(address(eas)), ISchemaRegistry(address(eas)), IVRFCoordinator(address(vrf)), bytes32(uint256(1))
+            IEAS(address(eas)),
+            ISchemaRegistry(address(eas)),
+            IVRFCoordinator(address(vrf)),
+            bytes32(uint256(1)),
+            address(0)
         );
         registry = factory.registry();
         circle =
@@ -333,7 +337,8 @@ contract AuctionSolvencyTest is Test {
         circle = new OrbitCircle(
             CircleParams(address(usdc), 100e6, 5, 1 days, 1 hours, OrderMode.Auction, 10_000),
             RecordRegistry(address(0)),
-            OrderRandomizer(address(0))
+            OrderRandomizer(address(0)),
+            address(0)
         );
         for (uint256 i = 0; i < 5; i++) {
             address u = address(uint160(0x6000 + i));

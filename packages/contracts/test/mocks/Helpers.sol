@@ -14,6 +14,7 @@ function params(address token, uint256 contribution, uint256 members, uint256 bp
 
 /// A factory with no attestations and no randomness, like a local chain.
 function plainFactory() returns (OrbitCircleFactory) {
-    return
-        new OrbitCircleFactory(IEAS(address(0)), ISchemaRegistry(address(0)), IVRFCoordinator(address(0)), bytes32(0));
+    return new OrbitCircleFactory(
+        IEAS(address(0)), ISchemaRegistry(address(0)), IVRFCoordinator(address(0)), bytes32(0), address(0)
+    );
 }
