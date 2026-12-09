@@ -15,6 +15,7 @@ HOST = {"X-Host-Password": "secret"}
 class FakeChain:
     def __init__(self):
         self.created, self.joined, self.broken = [], [], None
+        self.size, self.paid, self.payments = 0, set(), []  # who has paid this month, and who paid in order
 
     def balance(self, address):
         return 1000.0
@@ -23,6 +24,7 @@ class FakeChain:
         if self.broken == "create":
             raise ChainError("The operator wallet is out of test ETH.")
         self.created.append((size, amount))
+        self.size = size
         return "0x" + "c" * 40
 
     def join(self, circle, key):
@@ -30,8 +32,15 @@ class FakeChain:
             raise ChainError("A transaction failed on chain.")
         self.joined.append(key)
 
+    def pay(self, circle, key):
+        if self.broken == "pay":
+            raise ChainError("A transaction failed on chain.")
+        self.paid.add(key)
+        self.payments.append(key)
+
     def snapshot(self, circle, members):
-        return {"size": len(members), "pot": 0, "receiver": None, "lastPayout": None, "settled": 0, "people": {}}
+        people = {m: {"paid": f"key-{int(m, 16)}" in self.paid} for m in members}
+        return {"size": self.size, "pot": 0, "receiver": None, "lastPayout": None, "settled": 0, "people": people}
 
 
 @pytest.fixture
@@ -57,8 +66,8 @@ def lobby(api):
     return api.post("/lobbies", json={"amount": 100}, headers=HOST).json()["slug"]
 
 
-def assign(api, slug, tab):
-    return api.post(f"/lobbies/{slug}/assign", json={"session_id": f"session-{tab}"}).json()
+def assign(api, slug, tab, name=None):
+    return api.post(f"/lobbies/{slug}/assign", json={"session_id": f"session-{tab}", "name": name}).json()
 
 
 def names(api, slug):
@@ -170,3 +179,93 @@ def test_a_new_lobby_retires_the_old_one(api, store):
     assert store.lobby(old)["status"] == "closed"
     assert store.all_active() == []
     assert assign(api, new, 1)["status"] == "assigned"
+
+
+def test_people_choose_their_own_name(api):
+    slug = lobby(api)
+    assert assign(api, slug, 1, "  Priya   Rao ")["user"]["name"] == "Priya Rao"
+    assert names(api, slug)[0] == "Priya Rao"
+    assert assign(api, slug, 1, "Someone else")["user"]["name"] == "Priya Rao"  # asking again changes nothing
+    assert assign(api, slug, 2, "x" * 50)["user"]["name"] == "x" * 20
+
+
+def test_a_blank_name_falls_back_to_the_demo_user(api):
+    slug = lobby(api)
+    assert assign(api, slug, 1, "   ")["user"]["name"].startswith("User ")
+    assert assign(api, slug, 2)["user"]["name"].startswith("User ")
+
+
+def test_a_name_survives_closing_the_tab_and_coming_back(api):
+    slug = lobby(api)
+    assign(api, slug, 1, "Priya")
+    api.post("/sessions/session-1/release")
+    assert assign(api, slug, 1, "Priya")["user"]["name"] == "Priya"
+
+
+def test_the_activity_list_uses_the_names_people_typed(api, store):
+    slug = lobby(api)
+    for i, name in enumerate(["Ann", "Bo", "Cy", "Di"]):
+        assign(api, slug, i, name)
+    start(api, slug)
+    texts = [a["text"] for a in store.lobby(slug)["activity"]]
+    assert "Ann locks a deposit and joins" in texts
+
+
+def running(api, chain):
+    slug = join_four(api)
+    start(api, slug)
+    return slug
+
+
+def paid(api, slug):
+    return [s["paid"] for s in api.get(f"/lobbies/{slug}").json()["seats"] if s]
+
+
+def test_a_guest_can_pay_and_only_they_pay(api, chain):
+    slug = running(api, chain)
+    assert paid(api, slug) == [False] * 4
+    response = api.post("/sessions/session-1/pay")
+    assert response.status_code == 200 and response.json()["month"] == 1
+    main._snapshots.clear()
+    assert sum(paid(api, slug)) == 1
+    assert len(chain.payments) == 1
+
+
+def test_pressing_pay_twice_pays_once(api, chain):
+    slug = running(api, chain)
+    api.post("/sessions/session-1/pay")
+    assert api.post("/sessions/session-1/pay").status_code == 200
+    assert len(chain.payments) == 1
+
+
+def test_paying_needs_a_running_circle(api, chain):
+    slug = join_four(api)
+    assert api.post("/sessions/session-1/pay").status_code == 409  # not started
+    assert api.post("/sessions/nobody-at-all/pay").status_code == 409
+    assert chain.payments == []
+
+
+def test_nobody_pays_while_the_host_is_moving_the_month_on(api, chain, store):
+    slug = running(api, chain)
+    assert store.claim_busy(slug, 60)
+    assert api.post("/sessions/session-1/pay").status_code == 409
+    assert chain.payments == []
+
+
+def test_a_failed_payment_says_so_and_can_be_tried_again(api, chain):
+    slug = running(api, chain)
+    chain.broken = "pay"
+    assert api.post("/sessions/session-1/pay").status_code == 502
+    chain.broken = None
+    assert api.post("/sessions/session-1/pay").status_code == 200
+
+
+def test_skipping_the_month_pays_only_for_people_who_have_not(api, chain, store, monkeypatch):
+    slug = running(api, chain)
+    api.post("/sessions/session-1/pay")
+    main._snapshots.clear()
+    chain.skip_and_settle = lambda circle: None
+    api.post(f"/lobbies/{slug}/skip-month", headers=HOST)
+    assert len(chain.payments) == 4 and len(set(chain.payments)) == 4  # nobody paid twice
+    texts = [a["text"] for a in store.lobby(slug)["activity"]]
+    assert sum("pays month 1" in t for t in texts) == 4

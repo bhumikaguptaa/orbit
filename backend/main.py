@@ -65,6 +65,19 @@ class Tab(BaseModel):
     session_id: str = Field(min_length=8, max_length=64)
 
 
+class Join(Tab):
+    name: str | None = Field(None, max_length=60)
+
+
+NAME_LENGTH = 20
+
+
+def clean_name(text: str | None) -> str | None:
+    """What a person typed, tidied: one line of printable characters, at most 20 of them."""
+    text = " ".join("".join(c for c in (text or "") if c.isprintable()).split())[:NAME_LENGTH].strip()
+    return text or None
+
+
 def find_lobby(store, slug: str) -> dict:
     lobby = store.lobby(slug.strip().lower())
     if not lobby:
@@ -85,7 +98,7 @@ def release_stale(store) -> None:
 def person(assignment: dict, users: dict, you: str | None) -> dict:
     user = users[assignment["user_id"]]
     return {
-        "seat": assignment["seat"], "name": user["name"], "address": user["wallet_address"],
+        "seat": assignment["seat"], "name": assignment.get("display_name") or user["name"], "address": user["wallet_address"],
         "balance": float(user["wallet_balance"]), "you": assignment["session_id"] == you,
         "joined": False, "paid": False, "deposit": 0, "claimed": False,
     }
@@ -146,7 +159,7 @@ def read_lobby(slug: str, session_id: str | None = None, store=Depends(get_store
 
 
 @app.post("/lobbies/{slug}/assign")
-def assign(slug: str, body: Tab, store=Depends(get_store), chain=Depends(get_chain)):
+def assign(slug: str, body: Join, store=Depends(get_store), chain=Depends(get_chain)):
     release_stale(store)
     lobby = find_lobby(store, slug)
     slug = lobby["slug"]
@@ -171,7 +184,7 @@ def assign(slug: str, body: Tab, store=Depends(get_store), chain=Depends(get_cha
         user = next((u for u in free if before and u["id"] == before["user_id"]), None) or secrets.choice(free)
         seats = {a["seat"] for a in active}
         seat = before["seat"] if before and before["seat"] not in seats else min(set(range(1, MAX_SEATS + 1)) - seats)
-        if store.insert_assignment(slug, user["id"], body.session_id, seat):
+        if store.insert_assignment(slug, user["id"], body.session_id, seat, clean_name(body.name)):
             if store.lobby(slug)["status"] != "open":  # the host locked the lobby meanwhile
                 store.release([a["id"] for a in store.by_session(body.session_id)])
                 return {"status": "full"}
@@ -216,7 +229,8 @@ def run_steps(store, slug: str, steps: list[tuple]) -> None:
 
 def members_of(store, slug: str) -> list[dict]:
     users = {u["id"]: u for u in store.users()}
-    return [users[a["user_id"]] for a in store.active(slug)]  # in the order they were assigned
+    # In the order they were assigned, under the name each person typed.
+    return [{**users[a["user_id"]], "name": a.get("display_name") or users[a["user_id"]]["name"]} for a in store.active(slug)]
 
 
 def refresh_balances(store, chain, members: list[dict]) -> None:
@@ -294,9 +308,11 @@ def skip_month(slug: str, store=Depends(get_store), chain=Depends(get_chain)):
         done, size = state["settled"], state["size"]
         if done < size:
             month = done + 1
+            # Nobody can skip a payment: anyone who has not clicked Pay is paid for here.
+            unpaid = [u for u in members if not state["people"].get(u["wallet_address"], {}).get("paid")]
             run_steps(store, slug, [
                 (f"{u['name']} pays month {month}", lambda u=u: chain.pay(address, store.private_key(u["id"])))
-                for u in members
+                for u in unpaid
             ] + [(f"Month {month} passes and the pot is paid out", lambda: chain.skip_and_settle(address))])
             done = month
         if done == size:
@@ -310,3 +326,36 @@ def skip_month(slug: str, store=Depends(get_store), chain=Depends(get_chain)):
 
     exclusively(store, slug, work)
     return {"ok": True}
+
+
+@app.post("/sessions/{session_id}/pay")
+def pay(session_id: str, store=Depends(get_store), chain=Depends(get_chain)):
+    """A guest pressing Pay: this month's contribution leaves their wallet and goes into the pot."""
+    mine = store.by_session(session_id)
+    lobby = next((l for l in (store.lobby(a["lobby_slug"]) for a in mine) if l and l["status"] == "active"), None)
+    if not lobby:
+        raise HTTPException(409, "There is no running circle to pay into.")
+    slug, address = lobby["slug"], lobby["contract_address"]
+    assignment = next(a for a in mine if a["lobby_slug"] == slug)
+    busy = lobby["busy_until"]
+    if busy and datetime.fromisoformat(busy) > now():
+        raise HTTPException(409, "The host is moving the month on. Try again in a moment.")
+
+    user = next(u for u in members_of(store, slug) if u["id"] == assignment["user_id"])
+    state = chain.snapshot(address, [user["wallet_address"]])
+    if state["settled"] >= state["size"]:
+        raise HTTPException(409, "Every month has been paid.")
+    month = state["settled"] + 1
+    if state["people"][user["wallet_address"]]["paid"]:
+        return {"ok": True, "month": month}  # pressed twice; nothing more to do
+    try:
+        chain.pay(address, store.private_key(user["id"]))
+    except Exception as e:
+        reason = str(e) if isinstance(e, ChainError) else "The network refused the payment."
+        raise HTTPException(502, f"{reason} Press Pay again.") from e
+    # One line in the activity list. Several people can pay at once, so add it in a single step.
+    log = list(store.lobby(slug)["activity"])
+    store.update_lobby(slug, activity=(log + [{"text": f"{user['name']} pays month {month}", "state": "done"}])[-12:])
+    store.set_balance(user["id"], chain.balance(user["wallet_address"]))
+    _snapshots.pop(address, None)
+    return {"ok": True, "month": month}

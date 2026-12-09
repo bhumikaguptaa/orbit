@@ -79,6 +79,10 @@ def test_start_five_months_and_deposits_returned(local):
 
     receivers = []
     for month in range(1, 6):
+        if month % 2:  # one guest pays with their own button; the host's skip pays for the rest
+            assert api.post("/sessions/session-3/pay").status_code == 200
+            main._snapshots.clear()
+            assert sum(seat["paid"] for seat in api.get(f"/lobbies/{slug}").json()["seats"]) == 1
         response = api.post(f"/lobbies/{slug}/skip-month", headers=HOST)
         assert response.status_code == 200, response.text
         view = api.get(f"/lobbies/{slug}").json()

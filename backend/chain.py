@@ -1,6 +1,7 @@
 """Everything the backend does on Base Sepolia. The operator wallet pays; each user's key signs for that user."""
 
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -42,6 +43,7 @@ class Chain:
         self.factory = self.w3.eth.contract(address=self.factory_address, abi=load_abi("OrbitCircleFactory"))
         self.circle_abi = load_abi("OrbitCircle")
         self._nonces: dict[str, int] = {}
+        self._operator_lock = threading.Lock()  # people can pay at the same moment; the operator's nonces must not clash
 
     def circle(self, address: str):
         return self.w3.eth.contract(address=Web3.to_checksum_address(address), abi=self.circle_abi)
@@ -117,6 +119,12 @@ class Chain:
         return {"maxFeePerGas": base * 2 + tip, "maxPriorityFeePerGas": tip}
 
     def _send(self, account, tx: dict):
+        if self.operator and account.address == self.operator.address:
+            with self._operator_lock:
+                return self._send_now(account, tx)
+        return self._send_now(account, tx)
+
+    def _send_now(self, account, tx: dict):
         nonce = max(self.w3.eth.get_transaction_count(account.address, "pending"), self._nonces.get(account.address, 0))
         signed = account.sign_transaction({**tx, "nonce": nonce, "chainId": CHAIN_ID})
         receipt = self.w3.eth.wait_for_transaction_receipt(self.w3.eth.send_raw_transaction(signed.raw_transaction), timeout=90)

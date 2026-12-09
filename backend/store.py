@@ -71,10 +71,10 @@ class SupabaseStore:
         rows = query.order("id", desc=True).limit(1).execute().data
         return rows[0] if rows else None
 
-    def insert_assignment(self, slug: str, user_id: int, session_id: str, seat: int) -> bool:
+    def insert_assignment(self, slug: str, user_id: int, session_id: str, seat: int, display_name: str | None = None) -> bool:
         from postgrest.exceptions import APIError
 
-        row = {"lobby_slug": slug, "user_id": user_id, "session_id": session_id, "seat": seat}
+        row = {"lobby_slug": slug, "user_id": user_id, "session_id": session_id, "seat": seat, "display_name": display_name}
         try:
             self._table("assignments").insert(row).execute()
             return True
@@ -156,13 +156,13 @@ class MemoryStore:
         rows = [a for a in self._assignments if a["lobby_slug"] == slug and a["session_id"] == session_id]
         return dict(rows[-1]) if rows else None
 
-    def insert_assignment(self, slug, user_id, session_id, seat):
+    def insert_assignment(self, slug, user_id, session_id, seat, display_name=None):
         for a in self.all_active():
             if a["user_id"] == user_id or (a["lobby_slug"] == slug and (a["seat"] == seat or a["session_id"] == session_id)):
                 return False
         self._assignments.append({
             "id": next(self._ids), "lobby_slug": slug, "user_id": user_id, "session_id": session_id,
-            "seat": seat, "assigned_at": now().isoformat(), "last_seen_at": now().isoformat(), "released_at": None,
+            "seat": seat, "display_name": display_name, "assigned_at": now().isoformat(), "last_seen_at": now().isoformat(), "released_at": None,
         })
         return True
 
