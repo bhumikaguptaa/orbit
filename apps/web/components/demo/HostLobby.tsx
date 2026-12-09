@@ -38,6 +38,7 @@ export default function HostLobby({ slug }: { slug: string }) {
   }
 
   const waiting = view.status === "open" || view.status === "starting";
+  const paid = view.seats.filter((p) => p?.paid).length;
 
   return (
     <div className="grid">
@@ -65,11 +66,15 @@ export default function HostLobby({ slug }: { slug: string }) {
               {joined < 4 ? `Waiting for ${4 - joined} more` : "Start circle"}
             </button>
           )}
+          {view.status === "active" && view.month < view.size && (
+            <p role="status">{paid} of {joined} have paid month {view.month + 1}.</p>
+          )}
           {view.status === "active" && (
             <button onClick={() => run("Paying, then skipping the month...", () => api(`${path}/skip-month`, { post: true, password }))} disabled={!!working || !password}>
               Skip month
             </button>
           )}
+          {view.status === "active" && <p className="note">Guests pay with their own button. Skipping the month pays for anyone who has not.</p>}
           {working && <p role="status" className="note">{working}</p>}
           {error && <p role="alert" className="field-error">{error}</p>}
         </div>

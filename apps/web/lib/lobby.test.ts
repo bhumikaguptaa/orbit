@@ -24,6 +24,15 @@ test("a person arriving or leaving moves no money", () => {
   assert.deepEqual(moves(view([person(1, 1000)]), view([null])), []);
 });
 
+test("the guest is asked to pay, then told they have", () => {
+  const owing = person(1, 1000, { deposit: 300 });
+  assert.match(guestStory(view([owing], { month: 1 }), owing), /Month 2 is waiting for your payment/);
+  const paid = person(1, 900, { deposit: 300, paid: true });
+  assert.match(guestStory(view([paid], { month: 1 }), paid), /You have paid month 2/);
+  const finished = person(1, 900, { deposit: 300 });
+  assert.doesNotMatch(guestStory(view([finished], { month: 4, size: 4 }), finished), /payment/);
+});
+
 test("the guest is told when the pot is theirs", () => {
   const you = person(1, 1100, { deposit: 300 });
   const story = guestStory(view([you], { month: 1, receiver: "0x2", lastPayout: { address: "0x1", amount: 400 } }), you);

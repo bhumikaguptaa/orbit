@@ -145,3 +145,9 @@ Earlier factories are retired. The subscription ID in `deployment.json` is read 
 - The backend holds the demo users' keys (Supabase table with no public access) and the operator key (environment variable). This is an exception to "no key in any env file", for testnet only.
 - The operator tops up each user's test ETH just before they sign. One full five-person circle measured about 15.5 million gas on a fork.
 - One circle at a time: creating a lobby ends the previous one.
+
+## D-023: Guests choose their name and press Pay (owner asked)
+- A guest types a name (up to 20 characters) when joining. It is stored with the place, not on the demo user, and replaces the demo user's name on every screen. A blank name falls back to the demo user's name. The wallet behind it is still one of the 20.
+- Once a circle is running, each guest has a **Pay** button. The backend signs the contribution with that guest's key (`POST /sessions/{id}/pay`), so the guest's browser still holds no key.
+- **Skip month** still pays for anyone who has not paid, so a payment can never be skipped (owner's earlier rule). Pay is refused while the host's button is working, so the two never pay the same person twice.
+- Operator transactions take a lock, because several people can press Pay at once and the operator tops up each wallet's test ETH.

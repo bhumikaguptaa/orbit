@@ -45,5 +45,6 @@ export function guestStory(view: LobbyView, you: Person): string {
   if (view.status === "closed") return "The host has ended this circle.";
   const received = view.lastPayout?.address === you.address ? `You just received ${view.lastPayout.amount} ORB. ` : "";
   const next = view.receiver === you.address ? "You receive the next pot." : "";
-  return `${received}${view.month} of ${view.size} months done. ${you.deposit} ORB of yours is held as a deposit. ${next}`.trim();
+  const owe = view.month >= view.size ? "" : you.paid ? `You have paid month ${view.month + 1}. Waiting for the others. ` : `Month ${view.month + 1} is waiting for your payment. `;
+  return `${received}${owe}${view.month} of ${view.size} months done. ${you.deposit} ORB of yours is held as a deposit. ${next}`.trim();
 }

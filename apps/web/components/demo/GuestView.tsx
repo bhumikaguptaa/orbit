@@ -8,6 +8,8 @@ import Activity from "./Activity";
 import CircleStage from "./CircleStage";
 import { useLobby } from "./useLobby";
 
+const NAME_LENGTH = 20;
+
 /** One id per browser tab. It survives a reload and disappears with the tab. */
 function tabId() {
   let id = sessionStorage.getItem("orbit-tab");
@@ -25,22 +27,40 @@ export default function GuestView({ slug }: { slug: string }) {
 function Inner({ slug }: { slug: string }) {
   const [session] = useState(tabId);
   const flag = `orbit-assigned-${slug}`;
+  const nameKey = `orbit-name-${slug}`;
   const [wanted, setWanted] = useState(() => sessionStorage.getItem(flag) === "1");
+  const [typedName, setTypedName] = useState(() => sessionStorage.getItem(nameKey) ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const name = typedName.replace(/\s+/g, " ").trim().slice(0, NAME_LENGTH);
   const lobby = useLobby(slug, session);
   const view = lobby.data;
   const you = view?.seats.find((p): p is Person => !!p?.you);
 
   const assign = useCallback(async () => {
-    const result = await api<{ status: "assigned" | "full" }>(`/lobbies/${encodeURIComponent(slug)}/assign`, { body: { session_id: session } });
+    const body = { session_id: session, name: sessionStorage.getItem(nameKey) ?? undefined };
+    const result = await api<{ status: "assigned" | "full" }>(`/lobbies/${encodeURIComponent(slug)}/assign`, { body });
     if (result.status === "assigned") sessionStorage.setItem(flag, "1");
     return result.status;
-  }, [slug, session, flag]);
+  }, [slug, session, flag, nameKey]);
+
+  async function pay() {
+    setPaying(true);
+    setError("");
+    try {
+      await api(`/sessions/${session}/pay`, { post: true });
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await lobby.refetch();
+    setPaying(false);
+  }
 
   async function press() {
     setBusy(true);
     setError("");
+    sessionStorage.setItem(nameKey, name); // kept for a reload, or for getting the place back
     try {
       if ((await assign()) === "assigned") setWanted(true);
       else setError("No place or free demo user right now. Try again in a moment.");
@@ -113,15 +133,25 @@ function Inner({ slug }: { slug: string }) {
         <p className="note">Circle {view.slug}</p>
         {you ? (
           <>
-            <h2>You are {you.name}</h2>
+            <h2>Hi, {you.name}</h2>
             <p className="balance">{you.balance.toLocaleString("en-US")} ORB</p>
             <p role="status">{guestStory(view, you)}</p>
+            {view.status === "active" && you.joined && view.month < view.size && !you.paid && (
+              <button onClick={pay} disabled={paying}>
+                {paying ? "Paying..." : `Pay ${view.amount} ORB for month ${view.month + 1}`}
+              </button>
+            )}
+            <p className="note">Your wallet: {you.address.slice(0, 6)}...{you.address.slice(-4)}</p>
           </>
         ) : (
           <>
             <h2>Join this circle</h2>
-            <p>You will be given a demo user with test money. Each month everyone pays {view.amount} ORB and one person takes the pot.</p>
-            <button onClick={press} disabled={busy}>Assign me a user</button>
+            <p>You will be given a wallet with test money. Each month everyone pays {view.amount} ORB and one person takes the pot.</p>
+            <form onSubmit={(e) => { e.preventDefault(); if (name && !busy) void press(); }}>
+              <label htmlFor="name">Your name</label>
+              <input id="name" value={typedName} maxLength={NAME_LENGTH} onChange={(e) => setTypedName(e.target.value)} autoComplete="given-name" placeholder="Priya" />
+              <button disabled={busy || !name}>Join the circle</button>
+            </form>
           </>
         )}
         {error && <p role="alert" className="field-error">{error}</p>}
