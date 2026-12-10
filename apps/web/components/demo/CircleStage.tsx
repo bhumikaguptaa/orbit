@@ -6,9 +6,10 @@ import { moves, type LobbyView, type Move } from "@/lib/lobby";
 const SIZE = 420;
 const MID = SIZE / 2;
 const RADIUS = 140;
+const SEATS = 4;
 
 const spot = (seat: number) => {
-  const angle = ((seat - 1) / 5) * 2 * Math.PI - Math.PI / 2;
+  const angle = ((seat - 1) / SEATS) * 2 * Math.PI - Math.PI / 2;
   return { x: MID + RADIUS * Math.cos(angle), y: MID + RADIUS * Math.sin(angle) };
 };
 
@@ -30,7 +31,7 @@ function Amount({ value }: { value: number }) {
   return <tspan ref={ref} />;
 }
 
-/** Five figures around the pot. Coins fly whenever money moves between a figure and the pot. */
+/** Four figures around the pot. Coins fly whenever money moves between a figure and the pot. */
 export default function CircleStage({ view }: { view: LobbyView }) {
   const still = useReducedMotion();
   const [seen, setSeen] = useState(view);
@@ -44,7 +45,7 @@ export default function CircleStage({ view }: { view: LobbyView }) {
   const joined = view.seats.filter(Boolean).length;
 
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`${joined} of 5 people. The pot holds ${view.pot} ORB.`} className="stage">
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`${joined} of ${SEATS} people. The pot holds ${view.pot} ORB.`} className="stage">
       <circle cx={MID} cy={MID} r={RADIUS} fill="none" stroke="var(--line)" strokeWidth="2" />
 
       <motion.g key={`pot-${flight.id}`} initial={still || !flight.id ? false : { scale: 1.15 }} animate={{ scale: 1 }} transition={{ duration: 0.8 }}>

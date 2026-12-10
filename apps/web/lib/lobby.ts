@@ -1,6 +1,6 @@
 // What the demo screens show, and which money moved between two looks at it.
 export type Person = {
-  seat: number; // 1 to 5, the figure's place
+  seat: number; // 1 to 4, the figure's place
   name: string;
   address: string;
   balance: number; // ORB

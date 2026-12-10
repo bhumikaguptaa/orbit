@@ -52,7 +52,7 @@ export default function HostLobby({ slug }: { slug: string }) {
       <div>
         <div className="card">
           <h2>
-            {waiting ? `${joined} of 5 joined` : view.status === "active" ? `Month ${view.month} of ${view.size} done` : view.status === "completed" ? "Circle complete" : "This lobby has ended"}
+            {waiting ? `${joined} of 4 joined` : view.status === "active" ? `Month ${view.month} of ${view.size} done` : view.status === "completed" ? "Circle complete" : "This lobby has ended"}
           </h2>
           <p>{view.amount} ORB per person per month. Payouts follow the order people joined.</p>
           {!stored && view.status !== "closed" && view.status !== "completed" && (

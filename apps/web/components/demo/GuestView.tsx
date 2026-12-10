@@ -110,14 +110,14 @@ function Inner({ slug }: { slug: string }) {
   if (!view) return <p>{lobby.error?.message ?? "Loading circle..."}</p>;
 
   const taken = view.seats.filter(Boolean).length;
-  if (!you && (view.status !== "open" || taken >= 5)) {
+  if (!you && (view.status !== "open" || taken >= 4)) {
     return (
       <div className="card narrow">
         <h2>This circle is full</h2>
         <p className="slug">{view.slug}</p>
         <p>
           {view.status === "open"
-            ? "Five people are already in. If one leaves before the start, a place opens up."
+            ? "Four people are already in. If one leaves before the start, a place opens up."
             : view.status === "closed"
               ? "The host has ended this circle."
               : "It has already started, so nobody else can join."}
