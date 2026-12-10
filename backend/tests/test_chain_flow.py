@@ -54,9 +54,9 @@ def local(tmp_path_factory):
         node.terminate()
 
 
-def test_start_five_months_and_deposits_returned(local):
+def test_start_four_months_and_deposits_returned(local):
     chain = local
-    accounts = [Account.create() for _ in range(5)]
+    accounts = [Account.create() for _ in range(4)]
     users = [{"id": i + 1, "name": f"U{i}", "wallet_address": a.address, "wallet_balance": 1000} for i, a in enumerate(accounts)]
     store = MemoryStore(users, {i + 1: a.key.to_0x_hex() for i, a in enumerate(accounts)})
     for a in accounts:  # they start with ORB and no ETH, like the demo users
@@ -66,7 +66,7 @@ def test_start_five_months_and_deposits_returned(local):
     api = TestClient(main.app)
 
     slug = api.post("/lobbies", json={"amount": 100}, headers=HOST).json()["slug"]
-    for i in range(5):
+    for i in range(4):
         assert api.post(f"/lobbies/{slug}/assign", json={"session_id": f"session-{i}"}).json()["status"] == "assigned"
 
     response = api.post(f"/lobbies/{slug}/start", headers=HOST)
@@ -74,11 +74,11 @@ def test_start_five_months_and_deposits_returned(local):
     main._snapshots.clear()
     view = api.get(f"/lobbies/{slug}").json()
     assert view["status"] == "active"
-    assert view["pot"] == 400 + 300 + 200 + 300 + 400
+    assert view["pot"] == 300 + 200 + 200 + 300
     assert all(s["joined"] for s in view["seats"])
 
     receivers = []
-    for month in range(1, 6):
+    for month in range(1, 5):
         if month % 2:  # one guest pays with their own button; the host's skip pays for the rest
             assert api.post("/sessions/session-3/pay").status_code == 200
             main._snapshots.clear()
@@ -87,12 +87,19 @@ def test_start_five_months_and_deposits_returned(local):
         assert response.status_code == 200, response.text
         view = api.get(f"/lobbies/{slug}").json()
         assert view["month"] == month
-        assert view["lastPayout"]["amount"] == 500
+        assert view["lastPayout"]["amount"] == 400
         receivers.append(view["lastPayout"]["address"])
 
-    assert len(set(receivers)) == 5
+    assert len(set(receivers)) == 4
     assert view["status"] == "completed"
     assert view["pot"] == 0
-    assert [s["balance"] for s in view["seats"]] == [1000] * 5
+    assert [s["balance"] for s in view["seats"]] == [1000] * 4
     assert all(a["state"] == "done" for a in view["activity"])
     main.app.dependency_overrides = {}
+
+
+
+def test_orb_balances_are_read_in_one_request(local):
+    funded, empty = Account.create().address, Account.create().address
+    local._transact(local.operator, local.coin.functions.mint(funded, 750 * UNIT))
+    assert local.orb_balances([funded, empty]) == {funded: 750.0, empty: 0.0}

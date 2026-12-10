@@ -20,7 +20,7 @@ from store import SupabaseStore, now
 HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")
 
-MAX_SEATS = 5
+MAX_SEATS = 4  # the demo circle is four people over four months
 MIN_TO_START = 4  # the contract's minimum
 STALE_AFTER = timedelta(minutes=2)
 BUSY_SECONDS = 280
@@ -58,7 +58,7 @@ def host_only(x_host_password: str = Header(default="")):
 
 
 class NewLobby(BaseModel):
-    amount: int = Field(100, ge=1, le=100)  # 100 is the most 1000 ORB can cover for five people
+    amount: int = Field(100, ge=1, le=100)  # 100 is the most 1000 ORB can cover for four people
 
 
 class Tab(BaseModel):
@@ -102,6 +102,18 @@ def person(assignment: dict, users: dict, you: str | None) -> dict:
         "balance": float(user["wallet_balance"]), "you": assignment["session_id"] == you,
         "joined": False, "paid": False, "deposit": 0, "claimed": False,
     }
+
+
+def with_enough_orb(chain, users: list[dict], need: float) -> list[dict]:
+    """Only wallets that really hold enough ORB for the whole circle, so none needs topping up.
+    The stored balance can be out of date, so this asks the chain; if it does not answer, the stored one stands."""
+    if not users:
+        return users
+    try:
+        held = chain.orb_balances([u["wallet_address"] for u in users])
+    except Exception:
+        return users
+    return [u for u in users if held.get(u["wallet_address"], 0) >= need]
 
 
 _snapshots: dict[str, tuple[float, dict]] = {}
@@ -175,8 +187,10 @@ def assign(slug: str, body: Join, store=Depends(get_store), chain=Depends(get_ch
             return {"status": "full"}
 
         taken = {a["user_id"] for a in store.all_active()}
-        # Largest possible deposit (four months) plus five monthly payments.
-        free = [u for u in store.users() if u["id"] not in taken and float(u["wallet_balance"]) >= lobby["amount"] * 9]
+        # Largest possible deposit (three months) plus four monthly payments.
+        need = lobby["amount"] * (2 * MAX_SEATS - 1)
+        free = [u for u in store.users() if u["id"] not in taken and float(u["wallet_balance"]) >= need]
+        free = with_enough_orb(chain, free, need)
         if not free:
             return {"status": "full"}
         # A reloaded tab gets the same user back if nobody else has it.

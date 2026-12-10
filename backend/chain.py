@@ -63,6 +63,11 @@ class Chain:
             out.append(decode([o["type"] for o in outputs], data))
         return out
 
+    def orb_balances(self, addresses: list[str]) -> dict[str, float]:
+        """What each wallet really holds in ORB, in one request."""
+        found = self._multicall([(self.coin, "balanceOf", [Web3.to_checksum_address(a)]) for a in addresses])
+        return {a: r[0] / UNIT for a, r in zip(addresses, found)}
+
     def snapshot(self, circle_address: str, members: list[str]) -> dict:
         c = self.circle(circle_address)
         members = [Web3.to_checksum_address(m) for m in members]

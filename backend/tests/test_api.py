@@ -20,6 +20,14 @@ class FakeChain:
     def balance(self, address):
         return 1000.0
 
+    orb = {}  # what each wallet really holds; anything missing holds 1000
+
+    def orb_balances(self, addresses):
+        if self.broken == "orb":
+            raise ChainError("The network did not answer.")
+        return {a: self.orb.get(a, 1000.0) for a in addresses}
+
+
     def create_circle(self, size, amount):
         if self.broken == "create":
             raise ChainError("The operator wallet is out of test ETH.")
@@ -83,12 +91,12 @@ def test_unknown_slug(api):
     assert api.get("/lobbies/nothing-00").status_code == 404
 
 
-def test_five_get_different_users_and_the_sixth_is_told_it_is_full(api):
+def test_four_get_different_users_and_the_fifth_is_told_it_is_full(api):
     slug = lobby(api)
-    got = [assign(api, slug, i) for i in range(5)]
+    got = [assign(api, slug, i) for i in range(4)]
     assert {g["status"] for g in got} == {"assigned"}
-    assert len({g["user"]["address"] for g in got}) == 5
-    assert sorted(g["user"]["seat"] for g in got) == [1, 2, 3, 4, 5]
+    assert len({g["user"]["address"] for g in got}) == 4
+    assert sorted(g["user"]["seat"] for g in got) == [1, 2, 3, 4]
     assert assign(api, slug, "extra") == {"status": "full"}
 
 
@@ -102,7 +110,7 @@ def test_closing_a_tab_before_start_frees_the_place_and_a_reload_gets_it_back(ap
     slug = lobby(api)
     first = assign(api, slug, 1)["user"]
     api.post("/sessions/session-1/release")
-    assert names(api, slug) == [None] * 5
+    assert names(api, slug) == [None] * 4
     again = assign(api, slug, 1)["user"]
     assert (again["name"], again["seat"]) == (first["name"], first["seat"])
 
@@ -111,7 +119,7 @@ def test_a_silent_tab_is_removed_before_start(api, store):
     slug = lobby(api)
     assign(api, slug, 1)
     store._assignments[0]["last_seen_at"] = (now() - timedelta(minutes=3)).isoformat()
-    assert names(api, slug) == [None] * 5
+    assert names(api, slug) == [None] * 4
 
 
 def join_four(api):
@@ -158,6 +166,7 @@ def test_if_the_circle_cannot_be_created_the_lobby_reopens(api, chain, store):
     chain.broken = "create"
     assert start(api, slug).status_code == 502
     assert store.lobby(slug)["status"] == "open"
+    api.post("/sessions/session-0/release")  # all four seats were taken; one person leaves
     assert assign(api, slug, "late")["status"] == "assigned"
 
 
@@ -269,3 +278,24 @@ def test_skipping_the_month_pays_only_for_people_who_have_not(api, chain, store,
     assert len(chain.payments) == 4 and len(set(chain.payments)) == 4  # nobody paid twice
     texts = [a["text"] for a in store.lobby(slug)["activity"]]
     assert sum("pays month 1" in t for t in texts) == 4
+
+
+
+def test_only_wallets_with_enough_orb_are_given_out(api, chain):
+    # The stored balance says 1000 for everyone, but on chain only users 19 and 20 can cover a circle.
+    chain.orb = {f"0x{i:040x}": 50.0 for i in range(1, 19)}
+    slug = lobby(api)
+    got = [assign(api, slug, i) for i in range(3)]
+    assert sorted(g["user"]["name"] for g in got if g["status"] == "assigned") == ["User 19", "User 20"]
+    assert got[2] == {"status": "full"}
+
+
+def test_the_amount_decides_how_much_is_enough(api, chain):
+    chain.orb = {f"0x{i:040x}": 400.0 for i in range(1, 21)}  # enough for 50 a month (350), not for 100 (700)
+    assert assign(api, api.post("/lobbies", json={"amount": 100}, headers=HOST).json()["slug"], 1) == {"status": "full"}
+    assert assign(api, api.post("/lobbies", json={"amount": 50}, headers=HOST).json()["slug"], 1)["status"] == "assigned"
+
+
+def test_if_balances_cannot_be_read_the_stored_ones_are_used(api, chain):
+    chain.broken = "orb"
+    assert assign(api, lobby(api), 1)["status"] == "assigned"
