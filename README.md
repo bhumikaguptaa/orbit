@@ -23,7 +23,7 @@ The demo lets a room full of people play a circle on their own phones, without w
 
 1. The **host** opens `/host`, enters the host password and a monthly amount, and gets a join code like `maple-42`.
 2. Each **guest** opens `/join`, types the code and their name, and is given one of 20 prepared demo wallets that already hold 1,000 OrbitCoin (ORB).
-3. With 4 or 5 people in, the host presses **Start circle**. The circle is created and every person's deposit is locked.
+3. With all 4 people in, the host presses **Start circle**. The circle is created and every person's deposit is locked.
 4. Each month, guests press **Pay**, and coins fly from each person into the pot on everyone's screen. The host presses **Skip month** to jump the demo clock to the end of the month. That pays for anyone who has not paid yet, so nobody can skip a payment, and then pays out the pot.
 5. After the last month, everyone gets their deposit back.
 
@@ -55,7 +55,7 @@ make runBackend                           # http://localhost:8000
 make runFrontend                          # http://localhost:3000
 ```
 
-Open http://localhost:3000/host, create a lobby, then open 4 or 5 new tabs on `/join` (not duplicated tabs).
+Open http://localhost:3000/host, create a lobby, then open 4 new tabs on `/join` (not duplicated tabs).
 
 `backend/.env`:
 
@@ -69,7 +69,7 @@ Open http://localhost:3000/host, create a lobby, then open 4 or 5 new tabs on `/
 
 The database tables are in `supabase/migrations/`. Load the 20 demo users with `backend/.venv/bin/python backend/seed_users.py`. The wallets and keys come from `users.json` and the gitignored `users.keys.json`, made by `scripts/create-users.py`.
 
-**The operator needs test ETH.** A full circle of five costs it roughly 0.0001 ETH in fees. Top up from a [Base Sepolia faucet](https://docs.base.org/chain/network-faucets).
+**The operator needs test ETH.** A full circle of four costs it roughly 0.0001 ETH in fees. Top up from a [Base Sepolia faucet](https://docs.base.org/chain/network-faucets).
 
 ### Deploying
 
@@ -108,7 +108,7 @@ OrbitCoin exists because USDC on Base Sepolia was slow to get and slow to mine. 
 
 Other contracts used: EAS `0x4200000000000000000000000000000000000021`, Chainlink VRF coordinator `0x5C210eF41CD1a72de73bF76eC39637bB0d3d7BEE`.
 
-**Demo-only parts:** `skipMonth()` lets the operator jump a circle's clock so a five-month circle fits in a few minutes. It is not a way to skip payments, and a real deployment would not have it. See `docs/DECISIONS.md` (D-022).
+**Demo-only parts:** `skipMonth()` lets the operator jump a circle's clock so a four-month circle fits in a few minutes. It is not a way to skip payments, and a real deployment would not have it. See `docs/DECISIONS.md` (D-022).
 
 ## Tests
 

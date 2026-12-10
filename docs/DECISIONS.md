@@ -151,3 +151,7 @@ Earlier factories are retired. The subscription ID in `deployment.json` is read 
 - Once a circle is running, each guest has a **Pay** button. The backend signs the contribution with that guest's key (`POST /sessions/{id}/pay`), so the guest's browser still holds no key.
 - **Skip month** still pays for anyone who has not paid, so a payment can never be skipped (owner's earlier rule). Pay is refused while the host's button is working, so the two never pay the same person twice.
 - Operator transactions take a lock, because several people can press Pay at once and the operator tops up each wallet's test ETH.
+
+## D-024: The demo circle is four people over four months (owner asked)
+- The lobby holds at most four people, which is also the contract's minimum, so the host starts when all four are in. The circle has four months. A full circle costs the operator a little less in fees.
+- A demo wallet is only given to a guest if the chain says it holds enough ORB for the whole circle (the largest deposit plus every payment), so none needs topping up. The stored balance is only a first filter, because it can be out of date.
